@@ -1,0 +1,4517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"
+  />
+  <title>Bella's Loco</title>
+  <style>
+:root {
+  --bg: #d9ebb8;
+  --sky-top: #9bcbe8;
+  --surface: #fdf9f0;
+  --card: #fffdf7;
+  --ink: #2c241d;
+  --muted: #665d51;
+  --border: #c9bfa7;
+  --brass: #c8923e;
+  --brass-dark: #9c6b22;
+  --wood: #8c5c38;
+  --wood-light: #a8764b;
+  --cell-bg: #cde6a2;
+  --cell-bg-alt: #c4df96;
+  --cell-hover: #dcf1b6;
+  --cell-occupied: #d6e4a4;
+  --cell-empty: #b1c98e;
+  --accent: #1d7058;
+  --accent-soft: #dcf2e9;
+  --select: #1d4ed8;
+  --select-glow: rgba(29, 78, 216, 0.32);
+  --danger: #d63031;
+  --danger-soft: #fee4e2;
+  --start: #1c8549;
+  --end: #c45d19;
+  --cell-size: clamp(48px, 8.5vw, 74px);
+  --apron-size: clamp(28px, 4.2vw, 36px);
+  --header-size: clamp(34px, 5vw, 44px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Avenir Next", "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: linear-gradient(180deg, var(--sky-top) 0%, #c8e3f2 24%, #cbe3a4 62%, #b5d687 100%);
+  color: var(--ink);
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+.sky-clouds {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 220px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.72;
+  background-image:
+    radial-gradient(64px 28px at 14% 48px, rgba(255, 255, 255, 0.92) 45%, transparent 72%),
+    radial-gradient(48px 26px at 18% 40px, rgba(255, 255, 255, 0.92) 45%, transparent 72%),
+    radial-gradient(82px 30px at 82% 58px, rgba(255, 255, 255, 0.88) 45%, transparent 72%),
+    radial-gradient(56px 26px at 77% 46px, rgba(255, 255, 255, 0.88) 45%, transparent 72%),
+    radial-gradient(60px 24px at 52% 28px, rgba(255, 255, 255, 0.72) 45%, transparent 72%);
+}
+
+.meadow-hills {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 44vh;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(62% 85% at 18% 108%, rgba(126, 179, 82, 0.48) 0%, rgba(126, 179, 82, 0.48) 62%, transparent 63%),
+    radial-gradient(68% 92% at 84% 112%, rgba(105, 162, 70, 0.44) 0%, rgba(105, 162, 70, 0.44) 60%, transparent 61%),
+    radial-gradient(52% 66% at 50% 112%, rgba(143, 194, 94, 0.45) 0%, rgba(143, 194, 94, 0.45) 60%, transparent 61%);
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 20px 18px 40px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 22px;
+  padding: 12px 18px;
+  background: rgba(255, 253, 247, 0.88);
+  backdrop-filter: blur(6px);
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 6px 20px rgba(72, 52, 26, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-crest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 4px rgba(105, 68, 22, 0.18));
+  transition: transform 0.25s ease;
+}
+
+.brand-crest:hover {
+  transform: rotate(-6deg) scale(1.06);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #2b2118;
+  line-height: 1.05;
+}
+
+.subtitle {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--brass-dark);
+  letter-spacing: 0.04em;
+}
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.lives-panel,
+.stat-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.hud-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.hud-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+}
+
+.code-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.code-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: #f5ebd6;
+  border: 1px solid #d9c49d;
+  border-radius: 8px;
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.code-pill:hover {
+  background: #eddcb8;
+  border-color: var(--brass);
+}
+
+.code-pill.copied {
+  background: var(--accent-soft);
+  border-color: #7cc9a8;
+  color: #135c44;
+}
+
+.star-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1px solid #d9c49d;
+  background: var(--surface);
+  color: #a68c64;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.star-btn:hover {
+  background: #f7ebd2;
+  transform: scale(1.06);
+}
+
+.star-btn.saved {
+  background: #fef3c7;
+  border-color: #e0a943;
+  color: #d97706;
+}
+
+.sound-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1px solid #d9c49d;
+  background: var(--surface);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.12s ease, opacity 0.12s ease;
+}
+
+.sound-btn:hover {
+  background: #f7ebd2;
+  transform: scale(1.06);
+}
+
+.sound-btn.muted {
+  opacity: 0.55;
+  background: #ede6d8;
+}
+
+.hearts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
+}
+
+.heart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+
+.heart-svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+}
+
+.heart.full .heart-svg {
+  filter: drop-shadow(0 2px 3px rgba(225, 29, 72, 0.25));
+}
+
+.heart.lost {
+  opacity: 0.7;
+  transform: scale(0.9);
+}
+
+.hearts.shake {
+  animation: shake 0.36s ease;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 820px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+.board-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.banner {
+  width: 100%;
+  max-width: 560px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.banner.hidden {
+  display: none;
+}
+
+.banner.won {
+  background: linear-gradient(135deg, #e3f7eb 0%, #d4f1df 100%);
+  color: #166534;
+  border: 1.5px solid #86efac;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.victory-stage {
+  position: relative;
+  width: 100%;
+  height: 92px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #5da4d6 0%, #8bc4e8 58%, #b9dc84 63%, #9fc868 100%);
+  border: 1px solid rgba(52, 86, 114, 0.35);
+  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.35);
+}
+
+.victory-stage svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.side-train-body {
+  animation: sideChug 0.9s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.side-puff {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: sideSteamPuff 2.4s ease-out infinite;
+}
+
+.side-puff.p1 { animation-delay: 0s; }
+.side-puff.p2 { animation-delay: 0.6s; }
+.side-puff.p3 { animation-delay: 1.2s; }
+.side-puff.p4 { animation-delay: 1.8s; }
+
+@keyframes sideChug {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.4px); }
+}
+
+@keyframes sideSteamPuff {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.45);
+  }
+  15% {
+    opacity: 0.92;
+  }
+  65% {
+    opacity: 0.58;
+    transform: translate(-22px, -22px) scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-44px, -34px) scale(1.7);
+  }
+}
+
+.banner.lost {
+  background: var(--danger-soft);
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.board-frame {
+  position: relative;
+  background: linear-gradient(155deg, #e7f3cf 0%, #d8eab6 100%);
+  padding: 20px 22px 22px 18px;
+  border-radius: 22px;
+  border: 3px solid var(--wood-light);
+  box-shadow:
+    0 14px 32px rgba(48, 66, 26, 0.18),
+    inset 0 0 0 2px rgba(248, 253, 236, 0.85),
+    inset 0 0 0 4px rgba(132, 173, 84, 0.22);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.rivet {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f5d896 0%, var(--brass) 58%, var(--brass-dark) 100%);
+  box-shadow: 0 1px 2px rgba(58, 37, 12, 0.35);
+  pointer-events: none;
+}
+
+.rivet.tl { top: 9px; left: 9px; }
+.rivet.tr { top: 9px; right: 9px; }
+.rivet.bl { bottom: 9px; left: 9px; }
+.rivet.br { bottom: 9px; right: 9px; }
+
+.board {
+  display: grid;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+}
+
+.board.size-8 {
+  --cell-size: clamp(38px, 6.2vw, 58px);
+  --apron-size: clamp(24px, 3.2vw, 30px);
+  --header-size: clamp(28px, 3.8vw, 36px);
+}
+
+.board.size-8 .count-header {
+  font-size: 0.94rem;
+}
+
+.board.size-8 .station-tag {
+  width: 21px;
+  height: 21px;
+  font-size: 0.7rem;
+}
+
+.loco-overlay {
+  position: absolute;
+  left: calc(var(--header-size) + var(--apron-size));
+  top: calc(var(--header-size) + var(--apron-size));
+  width: calc(var(--cell-size) * var(--grid-n, 6));
+  height: calc(var(--cell-size) * var(--grid-n, 6));
+  pointer-events: none;
+  overflow: visible;
+  z-index: 6;
+  display: block;
+}
+
+.steam-puff {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: steamRise 0.95s ease-out forwards;
+}
+
+@keyframes steamRise {
+  0% {
+    opacity: 0.85;
+    transform: translate(0, 0) scale(0.55);
+  }
+  55% {
+    opacity: 0.55;
+    transform: translate(4px, -18px) scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -34px) scale(1.75);
+  }
+}
+
+/* Row / column target counts */
+.count-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Georgia, "Palatino Linotype", serif;
+  font-weight: 700;
+  font-size: 1.08rem;
+  font-variant-numeric: tabular-nums;
+  color: #463526;
+  background: #f5ebd6;
+  border: 1px solid #dfd0b4;
+  border-radius: 10px;
+  margin: 3px;
+  box-shadow: 0 1px 2px rgba(72, 52, 26, 0.06);
+  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+}
+
+.count-header.done {
+  background: linear-gradient(145deg, #d7f3e7 0%, #c1ead9 100%);
+  border-color: #7cc9a8;
+  color: #135c44;
+  transform: scale(1.04);
+}
+
+/* Outer apron for S / E edge markers */
+.apron {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.apron svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.station-tag {
+  position: relative;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Georgia, "Palatino Linotype", serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffffff;
+  border: 2px solid #fffaf0;
+  box-shadow: 0 2px 6px rgba(42, 28, 12, 0.28);
+}
+
+.station-tag.start {
+  background: linear-gradient(145deg, #259a57 0%, var(--start) 100%);
+}
+
+.station-tag.end {
+  background: linear-gradient(145deg, #d97724 0%, var(--end) 100%);
+}
+
+/* Board cells */
+.cell {
+  position: relative;
+  width: var(--cell-size);
+  height: var(--cell-size);
+  background: var(--cell-bg);
+  border-right: 1px solid #9ec072;
+  border-bottom: 1px solid #9ec072;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.12s ease;
+}
+
+.cell.alt-grass {
+  background: var(--cell-bg-alt);
+}
+
+.cell.top-edge {
+  border-top: 2.5px solid #486634;
+}
+
+.cell.bottom-edge {
+  border-bottom: 2.5px solid #486634;
+}
+
+.cell.left-edge {
+  border-left: 2.5px solid #486634;
+}
+
+.cell.right-edge {
+  border-right: 2.5px solid #486634;
+}
+
+.cell:hover {
+  background: var(--cell-hover);
+}
+
+.cell.is-occupied {
+  background: var(--cell-occupied);
+}
+
+.cell.is-empty {
+  background: var(--cell-empty);
+}
+
+.cell.is-water {
+  background: #c7e09d;
+}
+
+.cell.is-water:hover {
+  background: #d0e8a8;
+}
+
+.water-ripple {
+  animation: waterShimmer 3.2s ease-in-out infinite;
+}
+
+.duck-bob {
+  animation: duckBob 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes waterShimmer {
+  0%, 100% { opacity: 0.5; transform: translateX(0); }
+  50% { opacity: 0.92; transform: translateX(2.5px); }
+}
+
+@keyframes duckBob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-1.8px) rotate(-3deg); }
+}
+
+.cell.selected {
+  z-index: 4;
+  outline: 3px solid var(--select);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.95), 0 0 0 3px var(--select-glow);
+}
+
+.cell.wrong-flash {
+  animation: wrongFlash 0.42s ease;
+  z-index: 5;
+}
+
+.cell svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cell-badge {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 3;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.cell-badge.start {
+  background: rgba(255, 253, 245, 0.9);
+  color: var(--start);
+}
+
+.cell-badge.end {
+  background: rgba(255, 253, 245, 0.9);
+  color: var(--end);
+}
+
+.cell-badge.clue {
+  background: rgba(255, 250, 232, 0.92);
+  color: #92400e;
+}
+
+.feedback {
+  width: 100%;
+  max-width: 560px;
+  min-height: 2.6em;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 0.92rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.feedback.error {
+  background: var(--danger-soft);
+  border-color: #fca5a5;
+  color: #991b1b;
+  font-weight: 600;
+}
+
+.feedback.ok {
+  background: var(--accent-soft);
+  border-color: #99d5c9;
+  color: #115e59;
+  font-weight: 600;
+}
+
+/* Sidebar */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 15px 16px;
+  box-shadow: 0 6px 18px rgba(72, 52, 26, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.card h2 {
+  margin: 0 0 10px;
+  font-family: Georgia, "Palatino Linotype", serif;
+  font-size: 0.94rem;
+  letter-spacing: 0.02em;
+  color: var(--brass-dark);
+  border-bottom: 1px dashed #e5d7be;
+  padding-bottom: 6px;
+}
+
+.controls-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.88rem;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 2px 6px;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: #f2ede4;
+  border: 1px solid #cfc5b4;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+}
+
+.rule-note {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #ede6da;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+/* On-screen directional pad */
+.pad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-width: 170px;
+  margin: 0 auto 12px;
+}
+
+.pad-btn {
+  height: 40px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.08s ease;
+}
+
+.pad-btn:hover {
+  background: #ece5d8;
+}
+
+.pad-btn:active {
+  transform: scale(0.95);
+}
+
+.pad-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mark-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.puzzle-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.puzzle-actions-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px;
+}
+
+.action-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed #e5d7be;
+}
+
+.history-header h2 {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.history-tabs {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.history-tab {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.history-tab.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.history-empty {
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+  padding: 10px 4px;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid #e5dac6;
+  background: var(--surface);
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.history-item.current {
+  border-color: var(--accent);
+  background: #ecf7f2;
+}
+
+.history-go {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink);
+}
+
+.history-go:hover .history-code {
+  color: var(--accent);
+}
+
+.history-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.history-meta {
+  font-size: 0.71rem;
+  color: var(--muted);
+}
+
+.history-solved {
+  color: var(--start);
+  font-weight: 800;
+  margin-left: 4px;
+}
+
+.history-star {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #b8a484;
+  font-size: 0.92rem;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.history-star:hover {
+  background: rgba(200, 146, 62, 0.14);
+}
+
+.history-star.saved {
+  color: #d97706;
+}
+
+.size-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.size-btn {
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.size-btn:hover {
+  background: #ece5d8;
+}
+
+.size-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.level-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.level-caption {
+  font-size: 0.76rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.level-label-text {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.level-btn {
+  padding: 6px 0;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+}
+
+.level-btn:hover {
+  background: #ece5d8;
+}
+
+.level-btn.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+  transform: scale(1.03);
+}
+
+.diff-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-pill.band-low {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.diff-pill.band-mid {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.diff-pill.band-high {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.action-btn {
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.action-btn:hover {
+  background: #ece5d8;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: #175c4f;
+}
+
+.btn-y {
+  background: #eef6f0;
+  border-color: #a7d7b8;
+  color: #166534;
+}
+
+.btn-y:hover {
+  background: #dff0e4;
+}
+
+.btn-x {
+  background: #f5f2ec;
+  border-color: #cfc5b4;
+  color: #4b5563;
+}
+
+.btn-x:hover {
+  background: #e9e3d7;
+}
+
+.btn-subtle {
+  color: var(--muted);
+}
+
+.seed-form {
+  display: flex;
+  gap: 6px;
+}
+
+.seed-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+  background: var(--surface);
+}
+
+@keyframes wrongFlash {
+  0% {
+    background-color: #fecaca;
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  45% {
+    background-color: #fca5a5;
+    transform: translateX(4px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+
+  </style>
+</head>
+<body>
+  <div class="sky-clouds" aria-hidden="true"></div>
+  <div class="meadow-hills" aria-hidden="true"></div>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-crest" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="42" height="42">
+            <circle cx="24" cy="24" r="22" fill="#fdf6e3" stroke="#b9833a" stroke-width="2.4"/>
+            <circle cx="24" cy="24" r="18.5" fill="none" stroke="#e2c391" stroke-width="1" stroke-dasharray="3 2.5"/>
+            <!-- Whimsical mini steam puff -->
+            <circle cx="33" cy="12" r="2.6" fill="#ffffff" stroke="#b6c7d6" stroke-width="1"/>
+            <circle cx="37" cy="9" r="3.4" fill="#ffffff" stroke="#b6c7d6" stroke-width="1"/>
+            <!-- Mini red/brass locomotive silhouette -->
+            <rect x="13" y="20" width="10" height="11" rx="2" fill="#c0392b"/>
+            <rect x="12" y="18" width="12" height="2.6" rx="1.2" fill="#8e281d"/>
+            <rect x="15.5" y="22.5" width="5" height="4" rx="0.8" fill="#fef3c7"/>
+            <rect x="22" y="23" width="12" height="8" rx="2.5" fill="#1e6b52"/>
+            <rect x="29" y="16" width="3.8" height="7.5" rx="1" fill="#334155"/>
+            <rect x="28" y="15" width="5.8" height="2" rx="1" fill="#d49b3d"/>
+            <path d="M33.5 31 L37.5 31 L34 27 Z" fill="#d49b3d"/>
+            <!-- Wheels -->
+            <circle cx="17.5" cy="32.5" r="3.2" fill="#334155" stroke="#d49b3d" stroke-width="1.3"/>
+            <circle cx="25.5" cy="32.5" r="3.2" fill="#334155" stroke="#d49b3d" stroke-width="1.3"/>
+            <circle cx="31.5" cy="33" r="2.5" fill="#334155" stroke="#d49b3d" stroke-width="1.2"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Bella's Loco</h1>
+          <span class="subtitle">Countryside Rail Puzzles</span>
+        </div>
+      </div>
+      <div class="hud">
+        <div class="lives-panel" aria-label="Lives remaining">
+          <span class="hud-label">Lives</span>
+          <div id="lives" class="hearts"></div>
+        </div>
+        <div class="stat-panel">
+          <span class="hud-label">Track</span>
+          <span id="track-progress" class="hud-value">0 / 0</span>
+        </div>
+        <div class="stat-panel">
+          <span class="hud-label">Difficulty</span>
+          <span id="difficulty-display" class="hud-value diff-pill">—</span>
+        </div>
+        <div class="stat-panel">
+          <span class="hud-label">Puzzle Code</span>
+          <div class="code-hud">
+            <button id="seed-display" type="button" class="code-pill" title="Click to copy puzzle code">—</button>
+            <button id="btn-bookmark" type="button" class="star-btn" title="Save this puzzle to Favorites" aria-label="Save puzzle to Favorites">☆</button>
+            <button id="btn-sound" type="button" class="sound-btn" title="Mute sound effects" aria-label="Toggle sound effects" aria-pressed="true">🔊</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="board-section">
+        <div id="banner" class="banner hidden" role="status" aria-live="polite"></div>
+
+        <div class="board-frame">
+          <span class="rivet tl" aria-hidden="true"></span>
+          <span class="rivet tr" aria-hidden="true"></span>
+          <span class="rivet bl" aria-hidden="true"></span>
+          <span class="rivet br" aria-hidden="true"></span>
+          <div id="board" class="board" aria-label="Bella's Loco board"></div>
+        </div>
+
+        <div id="feedback" class="feedback" role="status" aria-live="polite">
+          Loading puzzle…
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <div class="card">
+          <h2>Controls</h2>
+          <ul class="controls-list">
+            <li><kbd>Click</kbd> or <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> Move between cells</li>
+            <li><kbd>Shift</kbd> + <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> Extend track from a track cell</li>
+            <li><kbd>Y</kbd> Mark cell as <strong>occupied</strong></li>
+            <li><kbd>X</kbd> Mark cell as <strong>not occupied</strong></li>
+          </ul>
+          <p class="rule-note">
+            You start with <strong>3 lives</strong>. Wrong choices lose a life and do not appear on the board.
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>Extend Track Pad</h2>
+          <div class="pad-grid">
+            <div></div>
+            <button class="pad-btn" data-dir="N" title="Extend Track Up (Shift + ↑)">▲</button>
+            <div></div>
+            <button class="pad-btn" data-dir="W" title="Extend Track Left (Shift + ←)">◄</button>
+            <div class="pad-center" id="selected-coord">—</div>
+            <button class="pad-btn" data-dir="E" title="Extend Track Right (Shift + →)">►</button>
+            <div></div>
+            <button class="pad-btn" data-dir="S" title="Extend Track Down (Shift + ↓)">▼</button>
+            <div></div>
+          </div>
+          <div class="mark-buttons">
+            <button id="btn-mark-y" class="action-btn btn-y" title="Mark cell occupied (Y)">Y · Occupied</button>
+            <button id="btn-mark-x" class="action-btn btn-x" title="Mark cell empty (X)">X · Empty</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Puzzle</h2>
+          <div class="size-selector" role="group" aria-label="Grid size">
+            <button type="button" class="size-btn active" data-size="6">6 × 6</button>
+            <button type="button" class="size-btn" data-size="8">8 × 8</button>
+          </div>
+          <div class="level-header">
+            <span class="level-caption">Difficulty (1–10)</span>
+            <span id="level-label-text" class="level-label-text">5/10 · Moderate</span>
+          </div>
+          <div class="level-grid" role="group" aria-label="Difficulty level 1 to 10">
+            <button type="button" class="level-btn" data-level="1" title="1/10 Starter">1</button>
+            <button type="button" class="level-btn" data-level="2" title="2/10 Very Easy">2</button>
+            <button type="button" class="level-btn" data-level="3" title="3/10 Easy">3</button>
+            <button type="button" class="level-btn" data-level="4" title="4/10 Gentle">4</button>
+            <button type="button" class="level-btn active" data-level="5" title="5/10 Moderate">5</button>
+            <button type="button" class="level-btn" data-level="6" title="6/10 Medium">6</button>
+            <button type="button" class="level-btn" data-level="7" title="7/10 Tricky">7</button>
+            <button type="button" class="level-btn" data-level="8" title="8/10 Hard">8</button>
+            <button type="button" class="level-btn" data-level="9" title="9/10 Very Hard">9</button>
+            <button type="button" class="level-btn" data-level="10" title="10/10 Fiendish">10</button>
+          </div>
+          <div class="puzzle-actions">
+            <div class="puzzle-actions-row">
+              <button id="btn-prev" class="action-btn" title="Go back to previous puzzle" disabled>← Back</button>
+              <button id="btn-new" class="action-btn btn-primary">New Puzzle</button>
+            </div>
+            <button id="btn-restart" class="action-btn">Restart</button>
+            <button id="btn-reveal" class="action-btn btn-subtle">Reveal Solution</button>
+          </div>
+          <form id="seed-form" class="seed-form">
+            <input
+              id="seed-input"
+              type="text"
+              placeholder="Code (6-L5-42) or seed"
+              aria-label="Puzzle code or seed"
+            />
+            <button type="submit" class="action-btn">Load</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="history-header">
+            <h2>Puzzle Log</h2>
+            <div class="history-tabs" role="tablist">
+              <button type="button" class="history-tab active" data-tab="recent" role="tab" aria-selected="true">Recent</button>
+              <button type="button" class="history-tab" data-tab="saved" role="tab" aria-selected="false">Saved ★</button>
+            </div>
+          </div>
+          <div id="history-list" class="history-list">
+            <div class="history-empty">Your played puzzles will appear here.</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>window.TRAX_STANDALONE = true;</script>
+  <script>
+/**
+ * Standalone JavaScript port of trax.py (Bella's Loco puzzle generator,
+ * 6x6 & 8x8 support, river/pond obstacles, constraint-propagating uniqueness
+ * verifier, and 1-10 human-logic difficulty rater).
+ */
+(() => {
+  const DEFAULT_SIZE = 6;
+  const SUPPORTED_SIZES = [6, 8];
+  const DIRS = [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+  ];
+
+  const DIFFICULTY_LABELS = {
+    1: "Starter",
+    2: "Very Easy",
+    3: "Easy",
+    4: "Gentle",
+    5: "Moderate",
+    6: "Medium",
+    7: "Tricky",
+    8: "Hard",
+    9: "Very Hard",
+    10: "Fiendish",
+  };
+
+  function makeRng(seed) {
+    let a = (seed >>> 0) || 1;
+    return {
+      random() {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      },
+      randInt(lo, hi) {
+        return lo + Math.floor(this.random() * (hi - lo + 1));
+      },
+      choice(arr) {
+        return arr[Math.floor(this.random() * arr.length)];
+      },
+      shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(this.random() * (i + 1));
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      },
+    };
+  }
+
+  function cellIdx(r, c, size) {
+    return r * size + c;
+  }
+
+  function idxToCoord(idx, size) {
+    return [Math.floor(idx / size), idx % size];
+  }
+
+  function manhattan(a, b, size) {
+    const ar = Math.floor(a / size);
+    const ac = a % size;
+    const br = Math.floor(b / size);
+    const bc = b % size;
+    return Math.abs(ar - br) + Math.abs(ac - bc);
+  }
+
+  function buildNeighbors(size) {
+    const total = size * size;
+    const adj = new Array(total);
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const list = [];
+        for (const [dr, dc] of DIRS) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < size && nc >= 0 && nc < size) {
+            list.push(cellIdx(nr, nc, size));
+          }
+        }
+        adj[cellIdx(r, c, size)] = list;
+      }
+    }
+    return adj;
+  }
+
+  function borderCells(size, allowCorners) {
+    const edges = [];
+    const lo = allowCorners ? 0 : 1;
+    const hi = allowCorners ? size : size - 1;
+    for (let c = lo; c < hi; c++) {
+      edges.push([cellIdx(0, c, size), "N"]);
+      edges.push([cellIdx(size - 1, c, size), "S"]);
+    }
+    for (let r = 1; r < size - 1; r++) {
+      edges.push([cellIdx(r, 0, size), "W"]);
+      edges.push([cellIdx(r, size - 1, size), "E"]);
+    }
+    return edges;
+  }
+
+  function countProfile(rowCounts, colCounts, size, obstacles) {
+    const obsRow = new Int32Array(size);
+    const obsCol = new Int32Array(size);
+    for (let i = 0; i < obstacles.length; i++) {
+      const idx = obstacles[i];
+      obsRow[Math.floor(idx / size)]++;
+      obsCol[idx % size]++;
+    }
+    let giveaways = 0;
+    let extremes = 0;
+    for (let i = 0; i < size; i++) {
+      const availR = size - obsRow[i];
+      const rc = rowCounts[i];
+      if (rc === 0 || rc === availR) giveaways++;
+      else if (rc === 1 || rc === availR - 1) extremes++;
+
+      const availC = size - obsCol[i];
+      const cc = colCounts[i];
+      if (cc === 0 || cc === availC) giveaways++;
+      else if (cc === 1 || cc === availC - 1) extremes++;
+    }
+    return [giveaways, extremes];
+  }
+
+  function pickWaterObstacles(rng, size, adj, pathSet, level) {
+    const chance = size >= 8 ? 0.55 : level <= 6 ? 0.5 : 0.38;
+    if (rng.random() >= chance) {
+      return { obstacles: [], waterKind: null };
+    }
+
+    const total = size * size;
+    const free = [];
+    const isFree = new Uint8Array(total);
+    const borderFree = [];
+    for (let idx = 0; idx < total; idx++) {
+      if (pathSet.has(idx)) continue;
+      free.push(idx);
+      isFree[idx] = 1;
+      const r = Math.floor(idx / size);
+      const c = idx % size;
+      if (r === 0 || r === size - 1 || c === 0 || c === size - 1) {
+        borderFree.push(idx);
+      }
+    }
+    if (free.length === 0) return { obstacles: [], waterKind: null };
+
+    const wantRiver = rng.random() < 0.52;
+    if (wantRiver && borderFree.length > 0) {
+      const targetLen = size <= 6 ? rng.randInt(2, 4) : rng.randInt(3, 6);
+      const start = rng.choice(borderFree);
+      const waterSet = new Set([start]);
+      let curr = start;
+      for (let step = 1; step < targetLen; step++) {
+        const cands = adj[curr].filter((nb) => isFree[nb] && !waterSet.has(nb));
+        if (cands.length === 0) break;
+        const nonClump = cands.filter(
+          (nb) => adj[nb].reduce((acc, nn) => acc + (waterSet.has(nn) ? 1 : 0), 0) === 1
+        );
+        const nxt = rng.choice(nonClump.length > 0 ? nonClump : cands);
+        waterSet.add(nxt);
+        curr = nxt;
+      }
+      const list = Array.from(waterSet);
+      return { obstacles: list, waterKind: list.length >= 2 ? "river" : "pond" };
+    }
+
+    const targetLen = size <= 6 ? rng.randInt(1, 3) : rng.randInt(2, 4);
+    const start = rng.choice(free);
+    const waterSet = new Set([start]);
+    for (let step = 1; step < targetLen; step++) {
+      const frontier = [];
+      for (const cell of waterSet) {
+        for (const nb of adj[cell]) {
+          if (isFree[nb] && !waterSet.has(nb)) frontier.push(nb);
+        }
+      }
+      if (frontier.length === 0) break;
+      waterSet.add(rng.choice(frontier));
+    }
+    return { obstacles: Array.from(waterSet), waterKind: "pond" };
+  }
+
+  function generateRandomPath(rng, size, adj, loLen, hiLen, minEpDist, allowCorners, maxAttempts) {
+    const borders = borderCells(size, allowCorners);
+    const edgeLookup = new Map();
+    for (const [idx, side] of borders) {
+      if (!edgeLookup.has(idx)) edgeLookup.set(idx, []);
+      edgeLookup.get(idx).push(side);
+    }
+
+    const total = size * size;
+    const stepLimit = size <= 6 ? 350 : 700;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const [start, startEdge] = rng.choice(borders);
+      const path = [start];
+      const visited = new Uint8Array(total);
+      visited[start] = 1;
+      let steps = 0;
+
+      function dfs(curr) {
+        steps++;
+        if (steps > stepLimit) return null;
+
+        if (
+          path.length >= loLen &&
+          curr !== start &&
+          edgeLookup.has(curr) &&
+          manhattan(start, curr, size) >= minEpDist
+        ) {
+          if (path.length >= hiLen || rng.random() < 0.3) {
+            return path.slice();
+          }
+        }
+        if (path.length >= hiLen) return null;
+
+        const cands = [];
+        for (const nxt of adj[curr]) {
+          if (!visited[nxt]) cands.push(nxt);
+        }
+        rng.shuffle(cands);
+
+        for (const nxt of cands) {
+          visited[nxt] = 1;
+          path.push(nxt);
+          const res = dfs(nxt);
+          if (res !== null) return res;
+          path.pop();
+          visited[nxt] = 0;
+          if (steps > stepLimit) return null;
+        }
+        return null;
+      }
+
+      const found = dfs(start);
+      if (found !== null) {
+        const end = found[found.length - 1];
+        const endEdge = rng.choice(edgeLookup.get(end));
+        return { path: found, startEdge, endEdge };
+      }
+    }
+    return null;
+  }
+
+  // ---- Human-Logic Deductive Solver & Constraint-Propagating Counter ----
+  const UNK = 0;
+  const YES = 1;
+  const NO = -1;
+
+  function buildEdgeTopology(size) {
+    const edges = [];
+    const cellEdges = Array.from({ length: size * size }, () => []);
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const u = cellIdx(r, c, size);
+        if (c + 1 < size) {
+          const v = cellIdx(r, c + 1, size);
+          const eid = edges.length;
+          edges.push([u, v]);
+          cellEdges[u].push(eid);
+          cellEdges[v].push(eid);
+        }
+        if (r + 1 < size) {
+          const v = cellIdx(r + 1, c, size);
+          const eid = edges.length;
+          edges.push([u, v]);
+          cellEdges[u].push(eid);
+          cellEdges[v].push(eid);
+        }
+      }
+    }
+    return { edges, cellEdges };
+  }
+
+  class LogicState {
+    constructor(
+      size,
+      topo,
+      start,
+      end,
+      rowCounts,
+      colCounts,
+      clueList,
+      obstacles = [],
+      cells = null,
+      edgeVals = null
+    ) {
+      this.size = size;
+      this.topo = topo;
+      this.start = start;
+      this.end = end;
+      this.rowCounts = rowCounts;
+      this.colCounts = colCounts;
+      let total = 0;
+      for (let i = 0; i < size; i++) total += rowCounts[i];
+      this.targetTotal = total;
+
+      if (cells && edgeVals) {
+        this.cells = cells;
+        this.edgeVals = edgeVals;
+      } else {
+        this.cells = new Int8Array(size * size);
+        for (const obs of obstacles) this.cells[obs] = NO;
+        for (const cl of clueList) this.cells[cl] = YES;
+        this.cells[start] = YES;
+        this.cells[end] = YES;
+        this.edgeVals = new Int8Array(topo.edges.length);
+      }
+    }
+
+    clone() {
+      return new LogicState(
+        this.size,
+        this.topo,
+        this.start,
+        this.end,
+        this.rowCounts,
+        this.colCounts,
+        null,
+        null,
+        this.cells.slice(),
+        this.edgeVals.slice()
+      );
+    }
+
+    setCell(u, val) {
+      const cur = this.cells[u];
+      if (cur === val) return 0;
+      if (cur !== UNK) return -1;
+      this.cells[u] = val;
+      return 1;
+    }
+
+    setEdge(eid, val) {
+      const cur = this.edgeVals[eid];
+      if (cur === val) return 0;
+      if (cur !== UNK) return -1;
+      this.edgeVals[eid] = val;
+      if (val === YES) {
+        const [a, b] = this.topo.edges[eid];
+        if (this.setCell(a, YES) < 0 || this.setCell(b, YES) < 0) return -1;
+      }
+      return 1;
+    }
+
+    isSolved() {
+      for (let i = 0; i < this.cells.length; i++) if (this.cells[i] === UNK) return false;
+      for (let i = 0; i < this.edgeVals.length; i++) if (this.edgeVals[i] === UNK) return false;
+      return true;
+    }
+
+    isValidCompleteSolution() {
+      if (!this.isSolved()) return false;
+      const n = this.size;
+      for (let r = 0; r < n; r++) {
+        let cnt = 0;
+        for (let c = 0; c < n; c++) if (this.cells[r * n + c] === YES) cnt++;
+        if (cnt !== this.rowCounts[r]) return false;
+      }
+      for (let c = 0; c < n; c++) {
+        let cnt = 0;
+        for (let r = 0; r < n; r++) if (this.cells[r * n + c] === YES) cnt++;
+        if (cnt !== this.colCounts[c]) return false;
+      }
+      const { edges, cellEdges } = this.topo;
+      const seen = new Uint8Array(n * n);
+      let curr = this.start;
+      let prev = -1;
+      seen[curr] = 1;
+      let count = 1;
+      while (true) {
+        let nextNode = -1;
+        let nextCount = 0;
+        const inc = cellEdges[curr];
+        for (let i = 0; i < inc.length; i++) {
+          const eid = inc[i];
+          if (this.edgeVals[eid] !== YES) continue;
+          const e = edges[eid];
+          const nb = e[0] === curr ? e[1] : e[0];
+          if (nb === prev) continue;
+          nextNode = nb;
+          nextCount++;
+        }
+        if (curr === this.end) return nextCount === 0 && count === this.targetTotal;
+        if (nextCount !== 1 || seen[nextNode]) return false;
+        seen[nextNode] = 1;
+        count++;
+        prev = curr;
+        curr = nextNode;
+      }
+    }
+
+    reachableFromStart(skipCell = -1) {
+      const total = this.size * this.size;
+      const seen = new Uint8Array(total);
+      if (skipCell === this.start) return seen;
+      const q = new Int32Array(total);
+      seen[this.start] = 1;
+      q[0] = this.start;
+      let head = 0;
+      let tail = 1;
+      const { edges, cellEdges } = this.topo;
+
+      while (head < tail) {
+        const u = q[head++];
+        const inc = cellEdges[u];
+        for (let i = 0; i < inc.length; i++) {
+          const eid = inc[i];
+          if (this.edgeVals[eid] === NO) continue;
+          const e = edges[eid];
+          const nb = e[0] === u ? e[1] : e[0];
+          if (nb === skipCell || this.cells[nb] === NO || seen[nb]) continue;
+          seen[nb] = 1;
+          q[tail++] = nb;
+        }
+      }
+      return seen;
+    }
+
+    tier1Step() {
+      const n = this.size;
+      const { edges, cellEdges } = this.topo;
+      let progress = 0;
+
+      for (let r = 0; r < n; r++) {
+        let yes = 0;
+        const unk = [];
+        const base = r * n;
+        for (let c = 0; c < n; c++) {
+          const v = this.cells[base + c];
+          if (v === YES) yes++;
+          else if (v === UNK) unk.push(base + c);
+        }
+        const target = this.rowCounts[r];
+        if (yes > target || yes + unk.length < target) return -1;
+        if (yes === target && unk.length > 0) {
+          for (const u of unk) {
+            const res = this.setCell(u, NO);
+            if (res < 0) return -1;
+            progress += res;
+          }
+        } else if (yes + unk.length === target && unk.length > 0) {
+          for (const u of unk) {
+            const res = this.setCell(u, YES);
+            if (res < 0) return -1;
+            progress += res;
+          }
+        }
+      }
+
+      for (let c = 0; c < n; c++) {
+        let yes = 0;
+        const unk = [];
+        for (let r = 0; r < n; r++) {
+          const u = r * n + c;
+          const v = this.cells[u];
+          if (v === YES) yes++;
+          else if (v === UNK) unk.push(u);
+        }
+        const target = this.colCounts[c];
+        if (yes > target || yes + unk.length < target) return -1;
+        if (yes === target && unk.length > 0) {
+          for (const u of unk) {
+            const res = this.setCell(u, NO);
+            if (res < 0) return -1;
+            progress += res;
+          }
+        } else if (yes + unk.length === target && unk.length > 0) {
+          for (const u of unk) {
+            const res = this.setCell(u, YES);
+            if (res < 0) return -1;
+            progress += res;
+          }
+        }
+      }
+
+      for (let eid = 0; eid < edges.length; eid++) {
+        const ev = this.edgeVals[eid];
+        if (ev === NO) continue;
+        const [a, b] = edges[eid];
+        if (this.cells[a] === NO || this.cells[b] === NO) {
+          if (ev === YES) return -1;
+          const res = this.setEdge(eid, NO);
+          if (res < 0) return -1;
+          progress += res;
+        }
+      }
+
+      const total = n * n;
+      for (let u = 0; u < total; u++) {
+        const cv = this.cells[u];
+        if (cv === NO) continue;
+        let onCnt = u === this.start || u === this.end ? 1 : 0;
+        const unkE = [];
+        const inc = cellEdges[u];
+        for (let i = 0; i < inc.length; i++) {
+          const eid = inc[i];
+          const ev = this.edgeVals[eid];
+          if (ev === YES) onCnt++;
+          else if (ev === UNK) unkE.push(eid);
+        }
+        if (cv === YES) {
+          if (onCnt > 2 || onCnt + unkE.length < 2) return -1;
+          if (onCnt === 2 && unkE.length > 0) {
+            for (const eid of unkE) {
+              const res = this.setEdge(eid, NO);
+              if (res < 0) return -1;
+              progress += res;
+            }
+          } else if (onCnt + unkE.length === 2 && unkE.length > 0) {
+            for (const eid of unkE) {
+              const res = this.setEdge(eid, YES);
+              if (res < 0) return -1;
+              progress += res;
+            }
+          }
+        } else {
+          if (onCnt > 0) {
+            const res = this.setCell(u, YES);
+            if (res < 0) return -1;
+            progress += res;
+          } else if (onCnt + unkE.length < 2) {
+            const res = this.setCell(u, NO);
+            if (res < 0) return -1;
+            progress += res;
+          }
+        }
+      }
+
+      return progress;
+    }
+
+    tier2Step() {
+      const total = this.size * this.size;
+      const { edges, cellEdges } = this.topo;
+      let progress = 0;
+
+      const compId = new Int32Array(total).fill(-1);
+      const comps = [];
+      for (let u = 0; u < total; u++) {
+        if (this.cells[u] !== YES || compId[u] !== -1) continue;
+        const cid = comps.length;
+        const comp = [];
+        const stack = [u];
+        compId[u] = cid;
+        let degSum = 0;
+        let hasS = false;
+        let hasE = false;
+
+        while (stack.length > 0) {
+          const x = stack.pop();
+          comp.push(x);
+          if (x === this.start) hasS = true;
+          if (x === this.end) hasE = true;
+          const inc = cellEdges[x];
+          for (let i = 0; i < inc.length; i++) {
+            const eid = inc[i];
+            if (this.edgeVals[eid] !== YES) continue;
+            degSum++;
+            const e = edges[eid];
+            const nb = e[0] === x ? e[1] : e[0];
+            if (compId[nb] === -1) {
+              compId[nb] = cid;
+              stack.push(nb);
+            }
+          }
+        }
+
+        const compEdges = degSum >> 1;
+        if (compEdges >= comp.length) return -1;
+        if (hasS && hasE && comp.length < this.targetTotal) return -1;
+        comps.push({ nodes: comp, hasS, hasE });
+      }
+
+      const startCid = compId[this.start];
+      const endCid = compId[this.end];
+
+      for (let eid = 0; eid < edges.length; eid++) {
+        if (this.edgeVals[eid] !== UNK) continue;
+        const [a, b] = edges[eid];
+        const ca = compId[a];
+        const cb = compId[b];
+        if (ca !== -1 && cb !== -1) {
+          if (ca === cb) {
+            const res = this.setEdge(eid, NO);
+            if (res < 0) return -1;
+            progress += res;
+          } else if (
+            startCid !== -1 &&
+            endCid !== -1 &&
+            ((ca === startCid && cb === endCid) || (ca === endCid && cb === startCid)) &&
+            comps[ca].nodes.length + comps[cb].nodes.length < this.targetTotal
+          ) {
+            const res = this.setEdge(eid, NO);
+            if (res < 0) return -1;
+            progress += res;
+          }
+        }
+      }
+
+      const seen = this.reachableFromStart(-1);
+      if (!seen[this.end]) return -1;
+      const yesCells = [];
+      const unkReachable = [];
+      for (let u = 0; u < total; u++) {
+        const cv = this.cells[u];
+        if (!seen[u]) {
+          if (cv === YES) return -1;
+          if (cv === UNK) {
+            const res = this.setCell(u, NO);
+            if (res < 0) return -1;
+            progress += res;
+          }
+        } else {
+          if (cv === YES) yesCells.push(u);
+          else if (cv === UNK) unkReachable.push(u);
+        }
+      }
+
+      if (progress === 0 && unkReachable.length > 0) {
+        for (const u of unkReachable) {
+          const withoutU = this.reachableFromStart(u);
+          let disconnects = false;
+          for (let i = 0; i < yesCells.length; i++) {
+            if (!withoutU[yesCells[i]]) {
+              disconnects = true;
+              break;
+            }
+          }
+          if (disconnects) {
+            const res = this.setCell(u, YES);
+            if (res < 0) return -1;
+            progress += res;
+            break;
+          }
+        }
+      }
+
+      for (let cid = 0; cid < comps.length; cid++) {
+        const comp = comps[cid];
+        if (comp.hasS && comp.hasE) continue;
+        const needed = comp.hasS || comp.hasE ? 1 : 2;
+        const boundary = [];
+        for (const u of comp.nodes) {
+          const inc = cellEdges[u];
+          for (let i = 0; i < inc.length; i++) {
+            const eid = inc[i];
+            if (this.edgeVals[eid] !== UNK) continue;
+            const e = edges[eid];
+            const other = e[0] === u ? e[1] : e[0];
+            if (compId[other] !== cid) boundary.push(eid);
+          }
+        }
+        if (boundary.length < needed) return -1;
+        if (boundary.length === needed) {
+          for (const eid of boundary) {
+            const res = this.setEdge(eid, YES);
+            if (res < 0) return -1;
+            progress += res;
+          }
+        }
+      }
+
+      return progress;
+    }
+
+    propagate(allowTier2 = true) {
+      let t1 = 0;
+      let t2 = 0;
+      while (true) {
+        const p1 = this.tier1Step();
+        if (p1 < 0) return { ok: false, t1, t2 };
+        if (p1 > 0) {
+          t1++;
+          continue;
+        }
+        if (!allowTier2) return { ok: true, t1, t2 };
+        const p2 = this.tier2Step();
+        if (p2 < 0) return { ok: false, t1, t2 };
+        if (p2 > 0) {
+          t2++;
+          continue;
+        }
+        return { ok: true, t1, t2 };
+      }
+    }
+  }
+
+  function countSolutions(
+    size,
+    topo,
+    start,
+    end,
+    rowCounts,
+    colCounts,
+    clueList,
+    obstacles = [],
+    limit = 2,
+    maxNodes = 500
+  ) {
+    const root = new LogicState(size, topo, start, end, rowCounts, colCounts, clueList, obstacles);
+    let solutions = 0;
+    let nodes = 0;
+    let aborted = false;
+
+    function search(st) {
+      if (solutions >= limit || aborted) return;
+      nodes++;
+      if (maxNodes !== null && nodes > maxNodes) {
+        aborted = true;
+        return;
+      }
+      if (!st.propagate(true).ok) return;
+      if (st.isSolved()) {
+        if (st.isValidCompleteSolution()) solutions++;
+        return;
+      }
+
+      const { edges } = st.topo;
+      let branchEdge = -1;
+      for (let eid = 0; eid < edges.length; eid++) {
+        if (st.edgeVals[eid] !== UNK) continue;
+        const [a, b] = edges[eid];
+        if (st.cells[a] === YES || st.cells[b] === YES) {
+          branchEdge = eid;
+          break;
+        }
+      }
+
+      if (branchEdge !== -1) {
+        for (const val of [YES, NO]) {
+          const child = st.clone();
+          if (child.setEdge(branchEdge, val) >= 0) search(child);
+          if (solutions >= limit || aborted) return;
+        }
+        return;
+      }
+
+      let branchCell = -1;
+      for (let u = 0; u < st.cells.length; u++) {
+        if (st.cells[u] === UNK) {
+          branchCell = u;
+          break;
+        }
+      }
+      if (branchCell === -1) return;
+      for (const val of [YES, NO]) {
+        const child = st.clone();
+        if (child.setCell(branchCell, val) >= 0) search(child);
+        if (solutions >= limit || aborted) return;
+      }
+    }
+
+    search(root);
+    return aborted ? -1 : solutions;
+  }
+
+  function ratePuzzleDifficulty(
+    size,
+    topo,
+    start,
+    end,
+    rowCounts,
+    colCounts,
+    clueList,
+    obstacles = [],
+    maxTier = 3,
+    maxT3 = 36
+  ) {
+    const st = new LogicState(size, topo, start, end, rowCounts, colCounts, clueList, obstacles);
+    const [giveaways] = countProfile(rowCounts, colCounts, size, obstacles);
+    const extraClues = Math.max(0, clueList.length - 2);
+    const t1Short = size <= 6 ? 3 : 5;
+    const t1Med = size <= 6 ? 4 : 7;
+
+    const r1 = st.propagate(false);
+    let t1 = r1.t1;
+    if (!r1.ok) return { level: 0, stats: [t1, 0, 0], provedUnique: false };
+    if (st.isSolved()) {
+      if (!st.isValidCompleteSolution()) return { level: 0, stats: [t1, 0, 0], provedUnique: false };
+      if (giveaways >= 3 || (giveaways >= 2 && (t1 <= t1Short || extraClues >= 1))) {
+        return { level: 1, stats: [t1, 0, 0], provedUnique: true };
+      }
+      if (giveaways >= 2 || (giveaways === 1 && (t1 <= t1Short || extraClues >= 1))) {
+        return { level: 2, stats: [t1, 0, 0], provedUnique: true };
+      }
+      if (giveaways === 1 || (extraClues >= 1 && t1 <= t1Med)) {
+        return { level: 3, stats: [t1, 0, 0], provedUnique: true };
+      }
+      return { level: 4, stats: [t1, 0, 0], provedUnique: true };
+    }
+
+    if (maxTier < 2) return { level: 0, stats: [t1, 0, 0], provedUnique: false };
+
+    const r2 = st.propagate(true);
+    t1 += r2.t1;
+    let t2 = r2.t2;
+    if (!r2.ok) return { level: 0, stats: [t1, t2, 0], provedUnique: false };
+    if (st.isSolved()) {
+      if (!st.isValidCompleteSolution()) return { level: 0, stats: [t1, t2, 0], provedUnique: false };
+      return {
+        level: giveaways >= 1 || extraClues >= 1 ? 4 : 5,
+        stats: [t1, t2, 0],
+        provedUnique: true,
+      };
+    }
+
+    if (maxTier < 3) return { level: 0, stats: [t1, t2, 0], provedUnique: false };
+
+    let t3 = 0;
+    let stuckAfterT3 = false;
+    const total = size * size;
+    const { edges } = topo;
+
+    for (let iter = 0; iter <= maxT3; iter++) {
+      if (st.isSolved()) break;
+      if (t3 >= 10 && maxT3 >= 10) return { level: 10, stats: [t1, t2, t3], provedUnique: false };
+      if (t3 > maxT3) return { level: 0, stats: [t1, t2, t3], provedUnique: false };
+
+      let made = false;
+
+      // Probe incident edges on TRACK cells first
+      for (let eid = 0; eid < edges.length; eid++) {
+        if (st.edgeVals[eid] !== UNK) continue;
+        const [a, b] = edges[eid];
+        if (st.cells[a] !== YES && st.cells[b] !== YES) continue;
+
+        const pOn = st.clone();
+        if (pOn.setEdge(eid, YES) < 0 || !pOn.propagate(true).ok) {
+          if (st.setEdge(eid, NO) < 0) return { level: 0, stats: [t1, t2, t3], provedUnique: false };
+          t3++;
+          const pr = st.propagate(true);
+          t1 += pr.t1;
+          t2 += pr.t2;
+          if (!pr.ok) return { level: 0, stats: [t1, t2, t3], provedUnique: false };
+          made = true;
+          break;
+        }
+
+        const pOff = st.clone();
+        if (pOff.setEdge(eid, NO) < 0 || !pOff.propagate(true).ok) {
+          if (st.setEdge(eid, YES) < 0) return { level: 0, stats: [t1, t2, t3], provedUnique: false };
+          t3++;
+          const pr = st.propagate(true);
+          t1 += pr.t1;
+          t2 += pr.t2;
+          if (!pr.ok) return { level: 0, stats: [t1, t2, t3], provedUnique: false };
+          made = true;
+          break;
+        }
+      }
+
+      if (made) continue;
+
+      for (let u = 0; u < total; u++) {
+        if (st.cells[u] !== UNK) continue;
+
+        const pYes = st.clone();
+        if (pYes.setCell(u, YES) < 0 || !pYes.propagate(true).ok) {
+          if (st.setCell(u, NO) < 0) return { level: 0, stats: [t1, t2, t3], provedUnique: false };
+          t3++;
+          const pr = st.propagate(true);
+          t1 += pr.t1;
+          t2 += pr.t2;
+          if (!pr.ok) return { level: 0, stats: [t1, t2, t3], provedUnique: false };
+          made = true;
+          break;
+        }
+
+        const pNo = st.clone();
+        if (pNo.setCell(u, NO) < 0 || !pNo.propagate(true).ok) {
+          if (st.setCell(u, YES) < 0) return { level: 0, stats: [t1, t2, t3], provedUnique: false };
+          t3++;
+          const pr = st.propagate(true);
+          t1 += pr.t1;
+          t2 += pr.t2;
+          if (!pr.ok) return { level: 0, stats: [t1, t2, t3], provedUnique: false };
+          made = true;
+          break;
+        }
+      }
+
+      if (!made) {
+        stuckAfterT3 = true;
+        break;
+      }
+    }
+
+    const provedUnique = st.isSolved() && st.isValidCompleteSolution();
+    if (stuckAfterT3 || t3 >= 10) return { level: 10, stats: [t1, t2, Math.max(t3, 10)], provedUnique };
+    if (t3 >= 7) return { level: 9, stats: [t1, t2, t3], provedUnique };
+    if (t3 >= 4) return { level: 8, stats: [t1, t2, t3], provedUnique };
+    if (t3 >= 2) return { level: 7, stats: [t1, t2, t3], provedUnique };
+    if (giveaways >= 1 || extraClues >= 1) return { level: 5, stats: [t1, t2, t3], provedUnique };
+    return { level: 6, stats: [t1, t2, t3], provedUnique };
+  }
+
+  function levelConstraints(level, size) {
+    const area = size * size;
+    const scale = size <= 6 ? 1 : 2;
+    if (level <= 2) {
+      return {
+        loLen: Math.max(12, Math.floor(area * 0.36)),
+        hiLen: Math.floor(area * 0.64),
+        minEpDist: size <= 6 ? 2 : 4,
+        allowCorners: true,
+        minGiveaways: level === 1 ? 2 : 1,
+        maxGiveaways: level === 1 ? 8 : 4,
+        maxExtremes: 16,
+        extraClueChoices: level === 1 || size >= 8 ? [0, 1, 2] : [0, 1],
+        maxTier: 1,
+      };
+    }
+    if (level === 3) {
+      return {
+        loLen: Math.max(12, Math.floor(area * 0.38)),
+        hiLen: Math.floor(area * 0.64),
+        minEpDist: size <= 6 ? 3 : 4,
+        allowCorners: true,
+        minGiveaways: 0,
+        maxGiveaways: 1,
+        maxExtremes: 16,
+        extraClueChoices: size >= 8 ? [0, 1, 2] : [0, 1],
+        maxTier: 1,
+      };
+    }
+    if (level === 4) {
+      return {
+        loLen: Math.max(14, Math.floor(area * 0.40)),
+        hiLen: Math.floor(area * 0.64),
+        minEpDist: size <= 6 ? 3 : 5,
+        allowCorners: false,
+        minGiveaways: 0,
+        maxGiveaways: 1,
+        maxExtremes: 6 * scale,
+        extraClueChoices: size >= 8 ? [0, 1, 2] : [0, 1],
+        maxTier: 2,
+      };
+    }
+    if (level === 5) {
+      return {
+        loLen: Math.max(14, Math.floor(area * 0.40)),
+        hiLen: Math.floor(area * 0.64),
+        minEpDist: Math.max(4, Math.floor(size / 2) + 1),
+        allowCorners: false,
+        minGiveaways: 0,
+        maxGiveaways: 1,
+        maxExtremes: 4 * scale,
+        extraClueChoices: size >= 8 ? [0, 1, 2] : [0, 1],
+        maxTier: 3,
+      };
+    }
+    if (level === 6 || level === 7) {
+      return {
+        loLen: Math.max(14, Math.floor(area * 0.42)),
+        hiLen: Math.floor(area * 0.64),
+        minEpDist: Math.max(4, Math.floor(size / 2) + 1),
+        allowCorners: false,
+        minGiveaways: 0,
+        maxGiveaways: 0,
+        maxExtremes: (level === 6 ? 3 : 2) * scale,
+        extraClueChoices: size >= 8 ? [0, 1] : [0],
+        maxTier: 3,
+      };
+    }
+    return {
+      loLen: Math.max(15, Math.floor(area * 0.42)),
+      hiLen: Math.floor(area * 0.65),
+      minEpDist: Math.max(4, Math.floor(size / 2) + 1),
+      allowCorners: false,
+      minGiveaways: 0,
+      maxGiveaways: 0,
+      maxExtremes: (level === 8 ? 2 : 1) * scale,
+      extraClueChoices: size >= 8 && level === 8 ? [0, 1] : [0],
+      maxTier: 3,
+    };
+  }
+
+  const T3_CAPS = { 5: 1, 6: 1, 7: 3, 8: 6, 9: 9, 10: 14 };
+
+  function generatePuzzle({ seed = null, size = DEFAULT_SIZE, level = 5, maxPathTries = 1200 } = {}) {
+    const sz = SUPPORTED_SIZES.includes(Number(size)) ? Number(size) : DEFAULT_SIZE;
+    const lvl = Math.max(1, Math.min(10, Math.round(Number(level) || 5)));
+    const actualSeed =
+      seed !== null && seed !== undefined && seed !== ""
+        ? (parseInt(seed, 10) || 1)
+        : Math.floor(Math.random() * 999999) + 1;
+
+    const rng = makeRng(actualSeed);
+    const adj = buildNeighbors(sz);
+    const topo = buildEdgeTopology(sz);
+    const cfg = levelConstraints(lvl, sz);
+
+    let bestFallback = null;
+    let bestDist = 99;
+
+    for (let t = 0; t < maxPathTries; t++) {
+      const gen = generateRandomPath(
+        rng,
+        sz,
+        adj,
+        cfg.loLen,
+        cfg.hiLen,
+        cfg.minEpDist,
+        cfg.allowCorners,
+        30
+      );
+      if (!gen) continue;
+
+      const { path, startEdge, endEdge } = gen;
+      const start = path[0];
+      const end = path[path.length - 1];
+      const pathSet = new Set(path);
+
+      const rowCounts = new Array(sz).fill(0);
+      const colCounts = new Array(sz).fill(0);
+      for (const idx of path) {
+        rowCounts[Math.floor(idx / sz)]++;
+        colCounts[idx % sz]++;
+      }
+
+      const { obstacles, waterKind } = pickWaterObstacles(rng, sz, adj, pathSet, lvl);
+
+      const [giveaways, extremes] = countProfile(rowCounts, colCounts, sz, obstacles);
+      if (giveaways < cfg.minGiveaways || giveaways > cfg.maxGiveaways) continue;
+      if (extremes > cfg.maxExtremes) continue;
+
+      const interior = path.slice(1, -1);
+      rng.shuffle(interior);
+
+      for (const extra of cfg.extraClueChoices) {
+        const clueList = [start, end, ...interior.slice(0, extra)];
+
+        if (cfg.maxTier === 3) {
+          const sc = countSolutions(
+            sz,
+            topo,
+            start,
+            end,
+            rowCounts,
+            colCounts,
+            clueList,
+            obstacles,
+            2,
+            sz >= 8 ? 250 : 500
+          );
+          if (sc !== 1) continue;
+        }
+
+        const { level: rated, stats, provedUnique } = ratePuzzleDifficulty(
+          sz,
+          topo,
+          start,
+          end,
+          rowCounts,
+          colCounts,
+          clueList,
+          obstacles,
+          cfg.maxTier,
+          T3_CAPS[lvl] || 0
+        );
+        if (rated === 0) continue;
+
+        const dist = Math.abs(rated - lvl);
+        if (rated !== lvl && dist >= bestDist) continue;
+
+        if (!provedUnique) {
+          const sc = countSolutions(
+            sz,
+            topo,
+            start,
+            end,
+            rowCounts,
+            colCounts,
+            clueList,
+            obstacles,
+            2,
+            500
+          );
+          if (sc !== 1) continue;
+        }
+
+        const candidate = {
+          seed: actualSeed,
+          size: sz,
+          level: rated,
+          difficulty_label: DIFFICULTY_LABELS[rated],
+          logic_stats: { tier1: stats[0], tier2: stats[1], tier3: stats[2] },
+          start: idxToCoord(start, sz),
+          start_edge: startEdge,
+          end: idxToCoord(end, sz),
+          end_edge: endEdge,
+          row_counts: rowCounts,
+          col_counts: colCounts,
+          clues: clueList.map((idx) => idxToCoord(idx, sz)),
+          obstacles: obstacles.map((idx) => idxToCoord(idx, sz)),
+          water_kind: waterKind,
+          solution: path.map((idx) => idxToCoord(idx, sz)),
+        };
+
+        if (rated === lvl) return candidate;
+        bestDist = dist;
+        bestFallback = candidate;
+        break;
+      }
+    }
+
+    if (bestFallback) return bestFallback;
+    throw new Error(`Could not generate a unique ${sz}x${sz} level-${lvl} puzzle.`);
+  }
+
+  const api = { generatePuzzle, countSolutions, buildEdgeTopology, DIFFICULTY_LABELS, SUPPORTED_SIZES };
+  if (typeof window !== "undefined") {
+    window.TraxEngine = api;
+  }
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = api;
+  }
+})();
+
+  </script>
+  <script>
+(() => {
+  const MAX_LIVES = 3;
+  const DIRS = {
+    N: { dr: -1, dc: 0, opp: "S" },
+    S: { dr: 1, dc: 0, opp: "N" },
+    W: { dr: 0, dc: -1, opp: "E" },
+    E: { dr: 0, dc: 1, opp: "W" },
+  };
+  const ARROW_TO_DIR = {
+    ArrowUp: "N",
+    ArrowDown: "S",
+    ArrowLeft: "W",
+    ArrowRight: "E",
+  };
+
+  const LEVEL_LABELS = {
+    1: "Starter",
+    2: "Very Easy",
+    3: "Easy",
+    4: "Gentle",
+    5: "Moderate",
+    6: "Medium",
+    7: "Tricky",
+    8: "Hard",
+    9: "Very Hard",
+    10: "Fiendish",
+  };
+
+  const boardEl = document.getElementById("board");
+  const livesEl = document.getElementById("lives");
+  const progressEl = document.getElementById("track-progress");
+  const difficultyDisplayEl = document.getElementById("difficulty-display");
+  const levelLabelTextEl = document.getElementById("level-label-text");
+  const seedDisplayEl = document.getElementById("seed-display");
+  const bookmarkBtnEl = document.getElementById("btn-bookmark");
+  const soundBtnEl = document.getElementById("btn-sound");
+  const prevBtnEl = document.getElementById("btn-prev");
+  const historyListEl = document.getElementById("history-list");
+  const historyTabs = Array.from(document.querySelectorAll(".history-tab"));
+  const feedbackEl = document.getElementById("feedback");
+  const bannerEl = document.getElementById("banner");
+  const selectedCoordEl = document.getElementById("selected-coord");
+  const seedFormEl = document.getElementById("seed-form");
+  const seedInputEl = document.getElementById("seed-input");
+  const levelButtons = Array.from(document.querySelectorAll(".level-btn"));
+  const sizeButtons = Array.from(document.querySelectorAll(".size-btn"));
+
+  let state = null;
+  let currentLevel = 5;
+  let currentSize = 6;
+
+  // ---- Synthesized Web Audio Sound Effects (zero external files) ----
+  const SOUND_KEY = "bellasLoco.soundMuted.v1";
+  let soundMuted = false;
+  try {
+    soundMuted = localStorage.getItem(SOUND_KEY) === "1";
+  } catch (_) {}
+
+  let audioCtx = null;
+  let noiseBuffer = null;
+
+  function ensureAudio() {
+    if (soundMuted) return null;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      if (!noiseBuffer) {
+        const len = Math.floor(audioCtx.sampleRate * 0.6);
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+      }
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function updateSoundButton() {
+    if (!soundBtnEl) return;
+    soundBtnEl.textContent = soundMuted ? "🔇" : "🔊";
+    soundBtnEl.classList.toggle("muted", soundMuted);
+    soundBtnEl.setAttribute("aria-pressed", String(!soundMuted));
+    soundBtnEl.title = soundMuted ? "Unmute sound effects" : "Mute sound effects";
+  }
+
+  const SFX = {
+    trackLay() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      // Warm double wooden-rail click ("clack-clack")
+      [0, 0.048].forEach((offset, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        const baseFreq = idx === 0 ? 270 : 350;
+        osc.frequency.setValueAtTime(baseFreq, t + offset);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, t + offset + 0.055);
+        gain.gain.setValueAtTime(0.001, t + offset);
+        gain.gain.linearRampToValueAtTime(idx === 0 ? 0.16 : 0.12, t + offset + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.06);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t + offset);
+        osc.stop(t + offset + 0.065);
+      });
+    },
+
+    chuff(soft = false) {
+      const ctx = ensureAudio();
+      if (!ctx || !noiseBuffer) return;
+      const t = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(soft ? 850 : 1050, t);
+      filter.Q.setValueAtTime(1.4, t);
+      const gain = ctx.createGain();
+      const peak = soft ? 0.065 : 0.095;
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(peak, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(t);
+      src.stop(t + 0.12);
+    },
+
+    markY() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, t); // C5 warm plink
+      osc.frequency.exponentialRampToValueAtTime(659.25, t + 0.08);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.13, t + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.13);
+    },
+
+    markX() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(320, t);
+      osc.frequency.exponentialRampToValueAtTime(190, t + 0.045);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.09, t + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.055);
+    },
+
+    wrong() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(220, t);
+      osc.frequency.exponentialRampToValueAtTime(142, t + 0.22);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.18, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.25);
+    },
+
+    splash() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      // Cute bubbly water plop + soft splash shimmer
+      const osc = ctx.createOscillator();
+      const g1 = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(340, t);
+      osc.frequency.exponentialRampToValueAtTime(760, t + 0.09);
+      g1.gain.setValueAtTime(0.001, t);
+      g1.gain.linearRampToValueAtTime(0.13, t + 0.012);
+      g1.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+      osc.connect(g1).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.12);
+
+      if (noiseBuffer) {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
+        const filt = ctx.createBiquadFilter();
+        filt.type = "bandpass";
+        filt.frequency.setValueAtTime(1900, t);
+        filt.Q.setValueAtTime(1.1, t);
+        const g2 = ctx.createGain();
+        g2.gain.setValueAtTime(0.001, t + 0.015);
+        g2.gain.linearRampToValueAtTime(0.08, t + 0.035);
+        g2.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        src.connect(filt).connect(g2).connect(ctx.destination);
+        src.start(t + 0.015);
+        src.stop(t + 0.19);
+      }
+    },
+
+    whistle() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      // Cozy vintage multi-chime steam whistle: "TOOT — TOOOOT!" (D5 + F#5 + A5)
+      const freqs = [587.33, 739.99, 880.0];
+      const blasts = [
+        { start: 0.0, dur: 0.18 },
+        { start: 0.27, dur: 0.42 },
+      ];
+      for (const blast of blasts) {
+        const t0 = t + blast.start;
+        const t1 = t0 + blast.dur;
+        for (let i = 0; i < freqs.length; i++) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = i === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(freqs[i] * 0.992, t0);
+          osc.frequency.linearRampToValueAtTime(freqs[i], t0 + 0.035);
+          const peak = i === 0 ? 0.08 : 0.055;
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(peak, t0 + 0.03);
+          gain.gain.setValueAtTime(peak * 0.92, t1 - 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, t1);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t1 + 0.02);
+        }
+        // Soft breathy steam hiss underneath the whistle
+        if (noiseBuffer) {
+          const src = ctx.createBufferSource();
+          src.buffer = noiseBuffer;
+          const filt = ctx.createBiquadFilter();
+          filt.type = "bandpass";
+          filt.frequency.setValueAtTime(1600, t0);
+          filt.Q.setValueAtTime(2.0, t0);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(0.03, t0 + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.001, t1);
+          src.connect(filt).connect(g).connect(ctx.destination);
+          src.start(t0);
+          src.stop(t1 + 0.02);
+        }
+      }
+    },
+
+    outOfSteam() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      if (noiseBuffer) {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
+        const filt = ctx.createBiquadFilter();
+        filt.type = "bandpass";
+        filt.frequency.setValueAtTime(1300, t);
+        filt.frequency.exponentialRampToValueAtTime(340, t + 0.45);
+        filt.Q.setValueAtTime(1.2, t);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.11, t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+        src.connect(filt).connect(g).connect(ctx.destination);
+        src.start(t);
+        src.stop(t + 0.5);
+      }
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(392, t);
+      osc.frequency.exponentialRampToValueAtTime(261.6, t + 0.36);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.09, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.4);
+    },
+  };
+
+  // ---- Puzzle Code, History & Favorites ----
+  const STORAGE_KEY = "bellasLoco.puzzleLog.v1";
+  const MAX_RECENT = 14;
+  let historyTab = "recent"; // "recent" | "saved"
+  const navBackStack = []; // codes visited before the current puzzle in this session
+
+  function sanitizeLogEntry(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const size = Number(raw.size);
+    const level = Number(raw.level);
+    const seed = Number(raw.seed);
+    if ((size !== 6 && size !== 8) || !Number.isInteger(level) || level < 1 || level > 10) {
+      return null;
+    }
+    if (!Number.isInteger(seed) || seed < 0) return null;
+    const water = raw.water === "pond" || raw.water === "river" ? raw.water : null;
+    return {
+      code: formatPuzzleCode(size, level, seed),
+      size,
+      level,
+      label: LEVEL_LABELS[level] || "",
+      seed,
+      water,
+      solved: Boolean(raw.solved),
+    };
+  }
+
+  function loadLogStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.recent) && Array.isArray(parsed.saved)) {
+          return {
+            recent: parsed.recent.map(sanitizeLogEntry).filter(Boolean).slice(0, MAX_RECENT),
+            saved: parsed.saved.map(sanitizeLogEntry).filter(Boolean),
+          };
+        }
+      }
+    } catch (_) {
+      // Ignore storage errors (e.g. private browsing)
+    }
+    return { recent: [], saved: [] };
+  }
+
+  let logStore = loadLogStore();
+
+  function saveLogStore() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(logStore));
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
+  function formatPuzzleCode(size, level, seed) {
+    return `${size}-L${level}-${seed}`;
+  }
+
+  function parsePuzzleCode(raw) {
+    const cleaned = String(raw || "").trim().replace(/^#/, "");
+    if (!cleaned) return null;
+
+    // Matches: "8-L5-42", "6-l10-999", "8-5-42", "8x8 L5 42"
+    const full = cleaned.match(/^([68])(?:x[68])?[\s\-_:]+L?(\d{1,2})[\s\-_:#]+(\d+)$/i);
+    if (full) {
+      const size = Number(full[1]);
+      const level = Number(full[2]);
+      const seed = Number(full[3]);
+      if ((size === 6 || size === 8) && level >= 1 && level <= 10 && Number.isFinite(seed)) {
+        return { size, level, seed };
+      }
+      return null;
+    }
+
+    // Plain integer seed -> uses currently selected size and level
+    if (/^\d+$/.test(cleaned)) {
+      return { size: currentSize, level: currentLevel, seed: Number(cleaned) };
+    }
+    return null;
+  }
+
+  function currentPuzzleCode() {
+    if (!state || !state.puzzle) return null;
+    return formatPuzzleCode(state.puzzle.size, state.puzzle.level, state.puzzle.seed);
+  }
+
+  function isCodeSaved(code) {
+    return logStore.saved.some((item) => item.code === code);
+  }
+
+  function recordPuzzleInHistory(puzzle, { pushPrevFrom = null } = {}) {
+    const code = formatPuzzleCode(puzzle.size, puzzle.level, puzzle.seed);
+    if (pushPrevFrom && pushPrevFrom !== code) {
+      navBackStack.push(pushPrevFrom);
+      if (navBackStack.length > 30) navBackStack.shift();
+    }
+
+    const existingRecent = logStore.recent.find((x) => x.code === code);
+    const existingSaved = logStore.saved.find((x) => x.code === code);
+    const entry = {
+      code,
+      size: puzzle.size,
+      level: puzzle.level,
+      label: puzzle.difficulty_label || LEVEL_LABELS[puzzle.level] || "",
+      seed: puzzle.seed,
+      water: puzzle.water_kind || null,
+      solved: Boolean(existingRecent?.solved || existingSaved?.solved),
+    };
+
+    logStore.recent = [entry, ...logStore.recent.filter((x) => x.code !== code)].slice(0, MAX_RECENT);
+    if (existingSaved) {
+      logStore.saved = logStore.saved.map((x) => (x.code === code ? { ...x, ...entry } : x));
+    }
+    saveLogStore();
+
+    try {
+      window.history.replaceState(null, "", `#${code}`);
+    } catch (_) {
+      // Ignore history API restrictions
+    }
+    renderHistory();
+    updateNavButtons();
+  }
+
+  function markCurrentPuzzleSolved() {
+    const code = currentPuzzleCode();
+    if (!code) return;
+    logStore.recent = logStore.recent.map((x) => (x.code === code ? { ...x, solved: true } : x));
+    logStore.saved = logStore.saved.map((x) => (x.code === code ? { ...x, solved: true } : x));
+    saveLogStore();
+    renderHistory();
+  }
+
+  function toggleBookmarkCode(code) {
+    if (!code) return;
+    if (isCodeSaved(code)) {
+      logStore.saved = logStore.saved.filter((x) => x.code !== code);
+    } else {
+      const source =
+        logStore.recent.find((x) => x.code === code) ||
+        (state && currentPuzzleCode() === code
+          ? {
+              code,
+              size: state.puzzle.size,
+              level: state.puzzle.level,
+              label: state.puzzle.difficulty_label || LEVEL_LABELS[state.puzzle.level] || "",
+              seed: state.puzzle.seed,
+              water: state.puzzle.water_kind || null,
+              solved: state.status === "won",
+            }
+          : null);
+      if (source) {
+        logStore.saved = [source, ...logStore.saved.filter((x) => x.code !== code)];
+      }
+    }
+    saveLogStore();
+    renderHud();
+    renderHistory();
+  }
+
+  function updateNavButtons() {
+    if (prevBtnEl) {
+      prevBtnEl.disabled = navBackStack.length === 0;
+    }
+  }
+
+  function renderHistory() {
+    if (!historyListEl) return;
+    const items = historyTab === "saved" ? logStore.saved : logStore.recent;
+    const activeCode = currentPuzzleCode();
+
+    historyListEl.textContent = "";
+    if (items.length === 0) {
+      const emptyEl = document.createElement("div");
+      emptyEl.className = "history-empty";
+      emptyEl.textContent =
+        historyTab === "saved"
+          ? "Click ☆ next to a puzzle code to save favorites here."
+          : "Your played puzzles will appear here.";
+      historyListEl.appendChild(emptyEl);
+      return;
+    }
+
+    for (const item of items) {
+      const row = document.createElement("div");
+      row.className = "history-item" + (item.code === activeCode ? " current" : "");
+      const saved = isCodeSaved(item.code);
+      const waterTag = item.water ? ` · ${item.water}` : "";
+
+      const goBtn = document.createElement("button");
+      goBtn.type = "button";
+      goBtn.className = "history-go";
+      goBtn.title = `Open puzzle ${item.code}`;
+
+      const codeSpan = document.createElement("span");
+      codeSpan.className = "history-code";
+      codeSpan.textContent = item.code;
+      if (item.solved) {
+        const solvedSpan = document.createElement("span");
+        solvedSpan.className = "history-solved";
+        solvedSpan.title = "Solved";
+        solvedSpan.textContent = "✓";
+        codeSpan.appendChild(solvedSpan);
+      }
+
+      const metaSpan = document.createElement("span");
+      metaSpan.className = "history-meta";
+      metaSpan.textContent = `${item.size}×${item.size} · ${item.level}/10 ${item.label}${waterTag}`;
+
+      goBtn.appendChild(codeSpan);
+      goBtn.appendChild(metaSpan);
+      goBtn.addEventListener("click", () => {
+        jumpToCode(item.code);
+      });
+
+      const starBtn = document.createElement("button");
+      starBtn.type = "button";
+      starBtn.className = "history-star" + (saved ? " saved" : "");
+      starBtn.title = saved ? "Remove from Saved" : "Save puzzle";
+      starBtn.textContent = saved ? "★" : "☆";
+      starBtn.addEventListener("click", () => {
+        toggleBookmarkCode(item.code);
+      });
+
+      row.appendChild(goBtn);
+      row.appendChild(starBtn);
+      historyListEl.appendChild(row);
+    }
+  }
+
+  function jumpToCode(codeStr, { isBackNav = false } = {}) {
+    const parsed = parsePuzzleCode(codeStr);
+    if (!parsed) {
+      setFeedback("Enter a seed (e.g. 42) or full puzzle code (e.g. 8-L5-42).", "error");
+      return;
+    }
+    setActiveSizeButton(parsed.size);
+    setActiveLevelButton(parsed.level);
+    loadPuzzle(parsed.seed, parsed.level, parsed.size, { isBackNav });
+  }
+
+  // ---- Steam Locomotive Overlay & Animation Engine ----
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const locoOverlayEl = document.createElementNS(SVG_NS, "svg");
+  locoOverlayEl.setAttribute("class", "loco-overlay");
+  locoOverlayEl.setAttribute("aria-hidden", "true");
+
+  const locoTrackPathEl = document.createElementNS(SVG_NS, "path");
+  locoTrackPathEl.setAttribute("fill", "none");
+  locoTrackPathEl.setAttribute("stroke", "none");
+
+  const steamLayerEl = document.createElementNS(SVG_NS, "g");
+  const coachGroupEl = document.createElementNS(SVG_NS, "g");
+  coachGroupEl.style.display = "none";
+  coachGroupEl.innerHTML = `
+    <ellipse cx="0" cy="3" rx="23" ry="13.5" fill="rgba(26, 38, 16, 0.25)"/>
+    <rect x="-22" y="-12.5" width="44" height="25" rx="5" fill="#9c5a2d" stroke="#5b3114" stroke-width="1.8"/>
+    <rect x="-18" y="-9.5" width="36" height="19" rx="3.5" fill="#f7ead0" stroke="#c8923e" stroke-width="1.4"/>
+    <rect x="-13" y="-6.5" width="26" height="13" rx="2.5" fill="#c0392b" stroke="#8e281d" stroke-width="1.1"/>
+    <line x1="-13" y1="0" x2="13" y2="0" stroke="#f5d896" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <circle cx="22" cy="0" r="2.2" fill="#d49b3d"/>
+    <circle cx="-22" cy="0" r="2.2" fill="#d49b3d"/>
+  `;
+
+  const locoGroupEl = document.createElementNS(SVG_NS, "g");
+  locoGroupEl.innerHTML = `
+    <!-- Soft shadow -->
+    <ellipse cx="1" cy="3.5" rx="29" ry="15.5" fill="rgba(24, 36, 14, 0.28)"/>
+    <!-- Coupler & rear buffer -->
+    <rect x="-30" y="-4" width="5" height="8" rx="1.5" fill="#475569"/>
+    <!-- Crimson cab -->
+    <rect x="-26" y="-14" width="19" height="28" rx="4" fill="#c0392b" stroke="#7f1d1d" stroke-width="1.8"/>
+    <rect x="-23" y="-10.5" width="13" height="21" rx="2.5" fill="#a93226" stroke="#f3c669" stroke-width="1.1"/>
+    <rect x="-19" y="-5.5" width="6.5" height="11" rx="2" fill="#fef3c7" stroke="#b9833a" stroke-width="1"/>
+    <!-- Emerald boiler -->
+    <rect x="-8" y="-11.5" width="29" height="23" rx="7" fill="#1e6f54" stroke="#114635" stroke-width="1.8"/>
+    <!-- Boiler glossy highlight -->
+    <rect x="-4" y="-8" width="21" height="4.2" rx="2.1" fill="rgba(255, 255, 255, 0.28)"/>
+    <!-- Brass boiler bands -->
+    <rect x="-1" y="-11.5" width="2.8" height="23" fill="#e0a943"/>
+    <rect x="8" y="-11.5" width="2.8" height="23" fill="#e0a943"/>
+    <!-- Brass steam dome -->
+    <circle cx="3.5" cy="0" r="4.6" fill="#e6b24c" stroke="#8a5a14" stroke-width="1.3"/>
+    <circle cx="2.5" cy="-1.2" r="1.6" fill="#fef3c7"/>
+    <!-- Front smokebox & chimney -->
+    <rect x="15" y="-10" width="9" height="20" rx="4" fill="#2c3540" stroke="#181f26" stroke-width="1.5"/>
+    <circle cx="19" cy="0" r="5.6" fill="#1f2937" stroke="#e0a943" stroke-width="1.7"/>
+    <circle cx="19" cy="0" r="2.7" fill="#0f172a"/>
+    <!-- Golden cowcatcher / front nose -->
+    <path d="M23 -10 L30 -4 L30 4 L23 10 Z" fill="#d99b38" stroke="#8a5a14" stroke-width="1.4" stroke-linejoin="round"/>
+    <!-- Warm brass headlamps -->
+    <circle cx="25.5" cy="-7" r="2.4" fill="#fef08a" stroke="#b45309" stroke-width="1"/>
+    <circle cx="25.5" cy="7" r="2.4" fill="#fef08a" stroke="#b45309" stroke-width="1"/>
+  `;
+
+  locoOverlayEl.appendChild(locoTrackPathEl);
+  locoOverlayEl.appendChild(coachGroupEl);
+  locoOverlayEl.appendChild(locoGroupEl);
+  locoOverlayEl.appendChild(steamLayerEl);
+
+  const locoAnim = {
+    rafId: null,
+    lastDist: 0,
+    lastChainKey: "",
+    lastPuffAt: 0,
+    idleTimer: null,
+    currentPose: { x: 0, y: 0, angle: 0 },
+  };
+
+  function edgeMidpoint(r, c, dir) {
+    const x0 = c * 100;
+    const y0 = r * 100;
+    if (dir === "N") return [x0 + 50, y0];
+    if (dir === "S") return [x0 + 50, y0 + 100];
+    if (dir === "W") return [x0, y0 + 50];
+    return [x0 + 100, y0 + 50];
+  }
+
+  function apronPoint(r, c, dir, offset = 36) {
+    const [mx, my] = edgeMidpoint(r, c, dir);
+    if (dir === "N") return [mx, my - offset];
+    if (dir === "S") return [mx, my + offset];
+    if (dir === "W") return [mx - offset, my];
+    return [mx + offset, my];
+  }
+
+  function dirBetween(a, b) {
+    const dr = b[0] - a[0];
+    const dc = b[1] - a[1];
+    if (dr === -1 && dc === 0) return "N";
+    if (dr === 1 && dc === 0) return "S";
+    if (dr === 0 && dc === -1) return "W";
+    return "E";
+  }
+
+  // Exact SVG quarter-circle sweep flag for directed turn inDir -> outDir
+  // Left turns = 0 (CCW), Right turns = 1 (CW) in screen coordinates
+  const TURN_SWEEP = {
+    "N>E": 0,
+    "E>S": 0,
+    "S>W": 0,
+    "W>N": 0,
+    "N>W": 1,
+    "W>S": 1,
+    "S>E": 1,
+    "E>N": 1,
+  };
+
+  function traceStartChain() {
+    const { puzzle, edges } = state;
+    const n = puzzle.size;
+    const chain = [[puzzle.start[0], puzzle.start[1]]];
+    const seen = new Set([cellKey(puzzle.start[0], puzzle.start[1])]);
+
+    while (true) {
+      const [r, c] = chain[chain.length - 1];
+      let nextCell = null;
+      for (const { dr, dc } of Object.values(DIRS)) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr < 0 || nr >= n || nc < 0 || nc >= n) continue;
+        const nk = cellKey(nr, nc);
+        if (seen.has(nk)) continue;
+        if (edges.has(edgeKey([r, c], [nr, nc]))) {
+          nextCell = [nr, nc];
+          break;
+        }
+      }
+      if (!nextCell) break;
+      seen.add(cellKey(nextCell[0], nextCell[1]));
+      chain.push(nextCell);
+    }
+    return chain;
+  }
+
+  function buildCenterlinePathD(chain, includeStartApron, includeEndExit) {
+    const { puzzle } = state;
+    const [sr, sc] = chain[0];
+    const [sx, sy] = includeStartApron
+      ? apronPoint(sr, sc, puzzle.start_edge, 38)
+      : edgeMidpoint(sr, sc, puzzle.start_edge);
+
+    const parts = [`M ${sx} ${sy}`];
+    if (includeStartApron) {
+      const [emx, emy] = edgeMidpoint(sr, sc, puzzle.start_edge);
+      parts.push(`L ${emx} ${emy}`);
+    }
+
+    if (chain.length === 1 && !includeEndExit) {
+      parts.push(`L ${sc * 100 + 50} ${sr * 100 + 50}`);
+      return parts.join(" ");
+    }
+
+    for (let i = 0; i < chain.length; i++) {
+      const [r, c] = chain[i];
+      const inDir = i === 0 ? puzzle.start_edge : dirBetween(chain[i], chain[i - 1]);
+      let outDir = null;
+      if (i < chain.length - 1) {
+        outDir = dirBetween(chain[i], chain[i + 1]);
+      } else if (includeEndExit) {
+        outDir = puzzle.end_edge;
+      }
+
+      if (!outDir) {
+        // Stop cleanly at center of the frontier cell
+        parts.push(`L ${c * 100 + 50} ${r * 100 + 50}`);
+      } else {
+        const [ox, oy] = edgeMidpoint(r, c, outDir);
+        const turnKey = `${inDir}>${outDir}`;
+        if (turnKey in TURN_SWEEP) {
+          parts.push(`A 50 50 0 0 ${TURN_SWEEP[turnKey]} ${ox} ${oy}`);
+        } else {
+          parts.push(`L ${ox} ${oy}`);
+        }
+      }
+    }
+
+    if (includeEndExit) {
+      const [er, ec] = chain[chain.length - 1];
+      const [ex, ey] = apronPoint(er, ec, puzzle.end_edge, 38);
+      parts.push(`L ${ex} ${ey}`);
+    }
+
+    return parts.join(" ");
+  }
+
+  function samplePoseAt(pathEl, dist, totalLen) {
+    const d = Math.max(0, Math.min(totalLen, dist));
+    const p = pathEl.getPointAtLength(d);
+    const eps = 1.0;
+    const pA = pathEl.getPointAtLength(Math.max(0, d - eps));
+    const pB = pathEl.getPointAtLength(Math.min(totalLen, d + eps));
+    const angle = (Math.atan2(pB.y - pA.y, pB.x - pA.x) * 180) / Math.PI;
+    return { x: p.x, y: p.y, angle };
+  }
+
+  function applyGroupPose(groupEl, pose) {
+    groupEl.setAttribute(
+      "transform",
+      `translate(${pose.x.toFixed(2)}, ${pose.y.toFixed(2)}) rotate(${pose.angle.toFixed(2)})`
+    );
+  }
+
+  function spawnSteamPuff(pose, radius = 6.5) {
+    const rad = (pose.angle * Math.PI) / 180;
+    // Emit from the smokestack (local x=+19, y=0)
+    const cx = pose.x + Math.cos(rad) * 19;
+    const cy = pose.y + Math.sin(rad) * 19;
+    const puff = document.createElementNS(SVG_NS, "circle");
+    puff.setAttribute("class", "steam-puff");
+    puff.setAttribute("cx", cx.toFixed(1));
+    puff.setAttribute("cy", cy.toFixed(1));
+    puff.setAttribute("r", String(radius));
+    puff.setAttribute("fill", "rgba(255, 255, 255, 0.92)");
+    puff.setAttribute("stroke", "rgba(186, 204, 218, 0.65)");
+    puff.setAttribute("stroke-width", "1.2");
+    steamLayerEl.appendChild(puff);
+    setTimeout(() => {
+      if (puff.parentNode) puff.parentNode.removeChild(puff);
+    }, 980);
+  }
+
+  function cancelLocoAnim() {
+    if (locoAnim.rafId !== null) {
+      cancelAnimationFrame(locoAnim.rafId);
+      locoAnim.rafId = null;
+    }
+  }
+
+  function stopIdleSteam() {
+    if (locoAnim.idleTimer !== null) {
+      clearInterval(locoAnim.idleTimer);
+      locoAnim.idleTimer = null;
+    }
+  }
+
+  function startIdleSteam() {
+    stopIdleSteam();
+    locoAnim.idleTimer = setInterval(() => {
+      if (!state || locoAnim.rafId !== null) return;
+      if (state.status === "playing" || state.status === "won") {
+        spawnSteamPuff(locoAnim.currentPose, state.status === "won" ? 6 : 4.5);
+      }
+    }, 1800);
+  }
+
+  function animateAlongPath(fromDist, toDist, durationMs, { showCoach = false, onDone = null } = {}) {
+    cancelLocoAnim();
+    const totalLen = locoTrackPathEl.getTotalLength();
+    const startDist = Math.max(0, Math.min(totalLen, fromDist));
+    const endDist = Math.max(0, Math.min(totalLen, toDist));
+
+    if (Math.abs(endDist - startDist) < 0.5 || durationMs <= 0) {
+      const pose = samplePoseAt(locoTrackPathEl, endDist, totalLen);
+      locoAnim.currentPose = pose;
+      locoAnim.lastDist = endDist;
+      applyGroupPose(locoGroupEl, pose);
+      coachGroupEl.style.display = "none";
+      if (onDone) onDone();
+      return;
+    }
+
+    const startTime = performance.now();
+    locoAnim.lastPuffAt = 0;
+
+    function tick(now) {
+      const rawT = Math.min(1, (now - startTime) / durationMs);
+      // Smooth ease-in-out on victory run, snappy ease-out on step advance
+      const eased = showCoach
+        ? rawT < 0.08
+          ? (rawT / 0.08) * (rawT / 0.08) * 0.08
+          : rawT > 0.92
+            ? 1 - Math.pow((1 - rawT) / 0.08, 2) * 0.08
+            : rawT
+        : 1 - Math.pow(1 - rawT, 2.2);
+
+      const d = startDist + (endDist - startDist) * eased;
+      const pose = samplePoseAt(locoTrackPathEl, d, totalLen);
+      locoAnim.currentPose = pose;
+      locoAnim.lastDist = d;
+      applyGroupPose(locoGroupEl, pose);
+
+      if (showCoach) {
+        const coachDist = d - 56;
+        if (coachDist >= 0) {
+          coachGroupEl.style.display = "";
+          applyGroupPose(coachGroupEl, samplePoseAt(locoTrackPathEl, coachDist, totalLen));
+        } else {
+          coachGroupEl.style.display = "none";
+        }
+      } else {
+        coachGroupEl.style.display = "none";
+      }
+
+      const puffInterval = showCoach ? 150 : 120;
+      if (now - locoAnim.lastPuffAt >= puffInterval) {
+        locoAnim.lastPuffAt = now;
+        spawnSteamPuff(pose, showCoach ? 7 : 5.5);
+        if (showCoach) {
+          SFX.chuff(true);
+        }
+      }
+
+      if (rawT < 1) {
+        locoAnim.rafId = requestAnimationFrame(tick);
+      } else {
+        locoAnim.rafId = null;
+        if (showCoach) {
+          spawnSteamPuff(pose, 8);
+          setTimeout(() => spawnSteamPuff(pose, 6.5), 180);
+        }
+        if (onDone) onDone();
+      }
+    }
+
+    locoAnim.rafId = requestAnimationFrame(tick);
+  }
+
+  function syncLocomotive({ reset = false, animateAdvance = false } = {}) {
+    if (!state) return;
+    const chain = traceStartChain();
+    const chainKey = chain.map(([r, c]) => cellKey(r, c)).join(">");
+    const dStr = buildCenterlinePathD(chain, false, false);
+    locoTrackPathEl.setAttribute("d", dStr);
+    const totalLen = locoTrackPathEl.getTotalLength();
+
+    if (reset) {
+      cancelLocoAnim();
+      steamLayerEl.innerHTML = "";
+      coachGroupEl.style.display = "none";
+      const pose = samplePoseAt(locoTrackPathEl, totalLen, totalLen);
+      locoAnim.currentPose = pose;
+      locoAnim.lastDist = totalLen;
+      locoAnim.lastChainKey = chainKey;
+      applyGroupPose(locoGroupEl, pose);
+      startIdleSteam();
+      return;
+    }
+
+    if (animateAdvance && chainKey !== locoAnim.lastChainKey) {
+      const fromDist = Math.max(0, Math.min(locoAnim.lastDist - 10, totalLen));
+      const deltaDist = Math.max(0, totalLen - fromDist);
+      locoAnim.lastChainKey = chainKey;
+      const duration = Math.min(950, Math.max(240, deltaDist * 3.2));
+      SFX.chuff(false);
+      animateAlongPath(fromDist, totalLen, duration, { showCoach: false });
+    } else if (locoAnim.rafId === null) {
+      locoAnim.lastChainKey = chainKey;
+      locoAnim.lastDist = totalLen;
+      const pose = samplePoseAt(locoTrackPathEl, totalLen, totalLen);
+      locoAnim.currentPose = pose;
+      applyGroupPose(locoGroupEl, pose);
+    }
+  }
+
+  function runVictoryTrain() {
+    if (!state) return;
+    const chain = traceStartChain();
+    if (chain.length < state.puzzle.solution.length) return;
+    const fullD = buildCenterlinePathD(chain, true, true);
+    locoTrackPathEl.setAttribute("d", fullD);
+    const totalLen = locoTrackPathEl.getTotalLength();
+    steamLayerEl.innerHTML = "";
+
+    // Position briefly at Start entrance with a cheerful puff, then chug all the way to Exit!
+    const startPose = samplePoseAt(locoTrackPathEl, 12, totalLen);
+    applyGroupPose(locoGroupEl, startPose);
+    coachGroupEl.style.display = "none";
+    spawnSteamPuff(startPose, 7.5);
+    SFX.whistle();
+
+    const runMs = Math.max(1800, Math.min(6200, totalLen * 2.5));
+    setTimeout(() => {
+      if (!state || state.status !== "won") return;
+      animateAlongPath(12, totalLen - 8, runMs, { showCoach: true });
+    }, 220);
+  }
+
+  function cellKey(r, c) {
+    return `${r},${c}`;
+  }
+
+  function edgeKey(a, b) {
+    const ka = cellKey(a[0], a[1]);
+    const kb = cellKey(b[0], b[1]);
+    return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+  }
+
+  function buildInitialState(puzzle) {
+    const solutionCells = new Set(puzzle.solution.map(([r, c]) => cellKey(r, c)));
+    const solutionEdges = new Set();
+    for (let i = 0; i < puzzle.solution.length - 1; i++) {
+      solutionEdges.add(edgeKey(puzzle.solution[i], puzzle.solution[i + 1]));
+    }
+
+    const startKey = cellKey(puzzle.start[0], puzzle.start[1]);
+    const endKey = cellKey(puzzle.end[0], puzzle.end[1]);
+    const clueCells = new Set(puzzle.clues.map(([r, c]) => cellKey(r, c)));
+    const obstacles = new Set((puzzle.obstacles || []).map(([r, c]) => cellKey(r, c)));
+    const waterKind = puzzle.water_kind || null;
+
+    // Occupied cells start with S, E, and any interior clues from trax.py
+    const occupied = new Set(clueCells);
+    occupied.add(startKey);
+    occupied.add(endKey);
+
+    return {
+      puzzle,
+      solutionCells,
+      solutionEdges,
+      startKey,
+      endKey,
+      clueCells,
+      obstacles,
+      waterKind,
+      occupied,
+      empty: new Set(),
+      edges: new Set(),
+      selected: [puzzle.start[0], puzzle.start[1]],
+      lives: MAX_LIVES,
+      status: "playing", // "playing" | "won" | "lost" | "revealed"
+    };
+  }
+
+  function getCellConnections(r, c) {
+    const { puzzle, startKey, endKey, edges } = state;
+    const key = cellKey(r, c);
+    const conns = new Set();
+
+    if (key === startKey) conns.add(puzzle.start_edge);
+    if (key === endKey) conns.add(puzzle.end_edge);
+
+    for (const [dir, { dr, dc }] of Object.entries(DIRS)) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr < 0 || nr >= puzzle.size || nc < 0 || nc >= puzzle.size) continue;
+      if (edges.has(edgeKey([r, c], [nr, nc]))) {
+        conns.add(dir);
+      }
+    }
+    return conns;
+  }
+
+  function setFeedback(text, tone = "neutral") {
+    feedbackEl.textContent = text;
+    feedbackEl.className = "feedback" + (tone === "error" ? " error" : tone === "ok" ? " ok" : "");
+  }
+
+  function flashWrongCell(r, c) {
+    const cellEl = boardEl.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+    if (cellEl) {
+      cellEl.classList.remove("wrong-flash");
+      void cellEl.offsetWidth;
+      cellEl.classList.add("wrong-flash");
+    }
+    livesEl.classList.remove("shake");
+    void livesEl.offsetWidth;
+    livesEl.classList.add("shake");
+  }
+
+  function applyWrongChoice(r, c, message) {
+    state.lives = Math.max(0, state.lives - 1);
+    renderHud();
+    flashWrongCell(r, c);
+
+    if (state.lives === 0) {
+      state.status = "lost";
+      SFX.outOfSteam();
+      setFeedback(`${message} No lives left.`, "error");
+      renderBanner();
+    } else {
+      SFX.wrong();
+      const unit = state.lives === 1 ? "life" : "lives";
+      setFeedback(`${message} (${state.lives} ${unit} remaining)`, "error");
+    }
+  }
+
+  function checkVictory() {
+    if (state.edges.size === state.solutionEdges.size) {
+      state.status = "won";
+      markCurrentPuzzleSolved();
+      const unit = state.lives === 1 ? "life" : "lives";
+      setFeedback(`All aboard! Track complete with ${state.lives} ${unit} remaining!`, "ok");
+      renderBanner();
+      runVictoryTrain();
+      return true;
+    }
+    if (state.occupied.size === state.solutionCells.size) {
+      setFeedback(
+        "All track cells found — use Shift + arrow keys from track cells to connect the remaining segments.",
+        "ok"
+      );
+    }
+    return false;
+  }
+
+  function selectCell(r, c) {
+    state.selected = [r, c];
+    renderBoard();
+    renderSelectedInfo();
+    if (state.status === "playing") {
+      const key = cellKey(r, c);
+      if (state.obstacles.has(key)) {
+        const label = state.waterKind === "river" ? "Winding river" : "Sparkling pond";
+        setFeedback(`${label} — Bella's Loco cannot cross water!`);
+      } else if (state.occupied.has(key)) {
+        const conns = getCellConnections(r, c);
+        if (conns.size < 2) {
+          setFeedback("Track cell selected — press Shift + ↑ ↓ ← → to extend the train (or arrows to move).");
+        } else {
+          setFeedback("Track complete in this cell — use arrows or click to move to another cell.");
+        }
+      } else if (state.empty.has(key)) {
+        setFeedback("Marked not occupied (×). Use arrows or click to move to another cell.");
+      } else {
+        setFeedback("Cell selected — press Y (occupied), X (not occupied), or arrows to move.");
+      }
+    }
+  }
+
+  function markNotOccupied() {
+    if (!state || state.status !== "playing" || !state.selected) return;
+    const [r, c] = state.selected;
+    const key = cellKey(r, c);
+
+    if (state.obstacles.has(key)) {
+      setFeedback("That's water — already uncrossable!");
+      return;
+    }
+    if (state.empty.has(key)) {
+      setFeedback("Cell is already marked not occupied.");
+      return;
+    }
+    if (state.occupied.has(key)) {
+      setFeedback("That cell already has track in it.");
+      return;
+    }
+
+    if (!state.solutionCells.has(key)) {
+      state.empty.add(key);
+      SFX.markX();
+      renderBoard();
+      setFeedback("Marked not occupied (×).", "ok");
+    } else {
+      applyWrongChoice(r, c, "Wrong choice! That cell has track.");
+    }
+  }
+
+  function markOccupied() {
+    if (!state || state.status !== "playing" || !state.selected) return;
+    const [r, c] = state.selected;
+    const key = cellKey(r, c);
+
+    if (state.obstacles.has(key)) {
+      SFX.splash();
+      setFeedback("Splash! Trains can't run through the water.");
+      return;
+    }
+    if (state.occupied.has(key)) {
+      setFeedback("Cell is already occupied — use Shift + arrow keys to extend track from it.");
+      return;
+    }
+    if (state.empty.has(key)) {
+      setFeedback("That cell is already marked not occupied.");
+      return;
+    }
+
+    if (state.solutionCells.has(key)) {
+      state.occupied.add(key);
+      SFX.markY();
+      renderBoard();
+      renderHud();
+      if (!checkVictory()) {
+        setFeedback("Marked occupied — use Shift + ↑ ↓ ← → to extend track from here.", "ok");
+      }
+    } else {
+      applyWrongChoice(r, c, "Wrong choice! That cell is empty.");
+    }
+  }
+
+  function moveSelection(dir) {
+    if (!state || !state.selected) return;
+    const [r, c] = state.selected;
+    const { dr, dc } = DIRS[dir];
+    const nr = r + dr;
+    const nc = c + dc;
+    const n = state.puzzle.size;
+
+    if (nr < 0 || nr >= n || nc < 0 || nc >= n) {
+      return;
+    }
+    selectCell(nr, nc);
+  }
+
+  function extendTrack(dir) {
+    if (!state || state.status !== "playing" || !state.selected) return;
+    const [r, c] = state.selected;
+    const { dr, dc } = DIRS[dir];
+    const nr = r + dr;
+    const nc = c + dc;
+    const n = state.puzzle.size;
+
+    if (nr < 0 || nr >= n || nc < 0 || nc >= n) {
+      setFeedback("Board edge — cannot extend outside the grid.");
+      return;
+    }
+
+    const key = cellKey(r, c);
+    const nextKey = cellKey(nr, nc);
+    const eKey = edgeKey([r, c], [nr, nc]);
+
+    if (state.obstacles.has(nextKey)) {
+      SFX.splash();
+      setFeedback("Splash! Bella's Loco cannot cross the water.");
+      return;
+    }
+
+    if (!state.occupied.has(key)) {
+      setFeedback("No track in this cell — move to a track cell or press Y to mark it occupied first.");
+      return;
+    }
+
+    // If this track segment already exists, follow it without penalty
+    if (state.edges.has(eKey)) {
+      selectCell(nr, nc);
+      return;
+    }
+
+    const conns = getCellConnections(r, c);
+    if (conns.size >= 2) {
+      setFeedback("Track in this cell is already complete.");
+      return;
+    }
+
+    if (state.solutionEdges.has(eKey)) {
+      state.edges.add(eKey);
+      state.occupied.add(nextKey);
+      state.selected = [nr, nc];
+      SFX.trackLay();
+      renderBoard();
+      renderHud();
+      renderSelectedInfo();
+      if (!checkVictory()) {
+        syncLocomotive({ animateAdvance: true });
+        const nextConns = getCellConnections(nr, nc);
+        if (nextConns.size < 2) {
+          setFeedback("Track extended! Keep using Shift + arrow keys to continue.", "ok");
+        } else {
+          setFeedback("Track segment connected!", "ok");
+        }
+      }
+    } else {
+      applyWrongChoice(r, c, "Wrong direction! Track does not go that way.");
+    }
+  }
+
+  function revealSolution() {
+    if (!state) return;
+    state.occupied = new Set(state.solutionCells);
+    state.edges = new Set(state.solutionEdges);
+    state.empty = new Set();
+    for (let r = 0; r < state.puzzle.size; r++) {
+      for (let c = 0; c < state.puzzle.size; c++) {
+        const k = cellKey(r, c);
+        if (!state.solutionCells.has(k) && !state.obstacles.has(k)) {
+          state.empty.add(k);
+        }
+      }
+    }
+    state.status = "revealed";
+    renderAll();
+    syncLocomotive({ reset: true });
+    setFeedback("Solution revealed. Start a New Puzzle or Restart to try again.");
+  }
+
+  function restartPuzzle() {
+    if (!state) return;
+    state = buildInitialState(state.puzzle);
+    renderAll();
+    syncLocomotive({ reset: true });
+    setFeedback("Puzzle restarted. Click or use arrows to move; Shift + arrows extend from track cells; Y = occupied, X = empty.");
+  }
+
+  // ---- SVG Track Geometry (100x100 cell coordinate space) ----
+
+  function sleeperLine(x1, y1, x2, y2) {
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#8c5a3c" stroke-width="5.5" stroke-linecap="round"/>`;
+  }
+
+  function arcSleepers(cx, cy, startDeg, endDeg, count = 4) {
+    let out = "";
+    for (let i = 0; i < count; i++) {
+      const deg = startDeg + ((i + 0.5) / count) * (endDeg - startDeg);
+      const rad = (deg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      out += sleeperLine(cx + 31 * cos, cy + 31 * sin, cx + 69 * cos, cy + 69 * sin);
+    }
+    return out;
+  }
+
+  function railStroke(d) {
+    return (
+      `<path d="${d}" fill="none" stroke="#334155" stroke-width="4.8" stroke-linecap="butt"/>` +
+      `<path d="${d}" fill="none" stroke="#cbd5e1" stroke-width="1.4" stroke-linecap="butt"/>`
+    );
+  }
+
+  function renderStraight(vertical) {
+    const sleepers = [];
+    for (const pos of [10, 30, 50, 70, 90]) {
+      sleepers.push(
+        vertical
+          ? sleeperLine(31, pos, 69, pos)
+          : sleeperLine(pos, 31, pos, 69)
+      );
+    }
+    const ballast = vertical
+      ? `<line x1="50" y1="0" x2="50" y2="100" stroke="#dfd4c0" stroke-width="34"/>`
+      : `<line x1="0" y1="50" x2="100" y2="50" stroke="#dfd4c0" stroke-width="34"/>`;
+    const r1 = vertical ? "M 40 0 L 40 100" : "M 0 40 L 100 40";
+    const r2 = vertical ? "M 60 0 L 60 100" : "M 0 60 L 100 60";
+    return ballast + sleepers.join("") + railStroke(r1) + railStroke(r2);
+  }
+
+  function renderCurve(pairKey) {
+    // Curves around the shared corner so rails always hit 40 & 60 on each edge
+    const specs = {
+      EN: {
+        cx: 100, cy: 0, startDeg: 180, endDeg: 90,
+        mid: "M 50 0 A 50 50 0 0 0 100 50",
+        inner: "M 60 0 A 40 40 0 0 0 100 40",
+        outer: "M 40 0 A 60 60 0 0 0 100 60",
+      },
+      NW: {
+        cx: 0, cy: 0, startDeg: 0, endDeg: 90,
+        mid: "M 50 0 A 50 50 0 0 1 0 50",
+        inner: "M 40 0 A 40 40 0 0 1 0 40",
+        outer: "M 60 0 A 60 60 0 0 1 0 60",
+      },
+      ES: {
+        cx: 100, cy: 100, startDeg: 180, endDeg: 270,
+        mid: "M 50 100 A 50 50 0 0 1 100 50",
+        inner: "M 60 100 A 40 40 0 0 1 100 60",
+        outer: "M 40 100 A 60 60 0 0 1 100 40",
+      },
+      SW: {
+        cx: 0, cy: 100, startDeg: 0, endDeg: -90,
+        mid: "M 50 100 A 50 50 0 0 0 0 50",
+        inner: "M 40 100 A 40 40 0 0 0 0 60",
+        outer: "M 60 100 A 60 60 0 0 0 0 40",
+      },
+    };
+    const s = specs[pairKey];
+    const ballast = `<path d="${s.mid}" fill="none" stroke="#dfd4c0" stroke-width="34"/>`;
+    const sleepers = arcSleepers(s.cx, s.cy, s.startDeg, s.endDeg, 4);
+    return ballast + sleepers + railStroke(s.inner) + railStroke(s.outer);
+  }
+
+  function renderStub(dir, hubColor) {
+    let ballast = "";
+    let sleepers = "";
+    let r1 = "";
+    let r2 = "";
+    if (dir === "N") {
+      ballast = `<line x1="50" y1="0" x2="50" y2="52" stroke="#dfd4c0" stroke-width="34" stroke-linecap="round"/>`;
+      sleepers = sleeperLine(31, 12, 69, 12) + sleeperLine(31, 32, 69, 32);
+      r1 = "M 40 0 L 40 50";
+      r2 = "M 60 0 L 60 50";
+    } else if (dir === "S") {
+      ballast = `<line x1="50" y1="48" x2="50" y2="100" stroke="#dfd4c0" stroke-width="34" stroke-linecap="round"/>`;
+      sleepers = sleeperLine(31, 68, 69, 68) + sleeperLine(31, 88, 69, 88);
+      r1 = "M 40 50 L 40 100";
+      r2 = "M 60 50 L 60 100";
+    } else if (dir === "W") {
+      ballast = `<line x1="0" y1="50" x2="52" y2="50" stroke="#dfd4c0" stroke-width="34" stroke-linecap="round"/>`;
+      sleepers = sleeperLine(12, 31, 12, 69) + sleeperLine(32, 31, 32, 69);
+      r1 = "M 0 40 L 50 40";
+      r2 = "M 0 60 L 50 60";
+    } else {
+      ballast = `<line x1="48" y1="50" x2="100" y2="50" stroke="#dfd4c0" stroke-width="34" stroke-linecap="round"/>`;
+      sleepers = sleeperLine(68, 31, 68, 69) + sleeperLine(88, 31, 88, 69);
+      r1 = "M 50 40 L 100 40";
+      r2 = "M 50 60 L 100 60";
+    }
+    const hub =
+      `<circle cx="50" cy="50" r="14" fill="${hubColor}" stroke="#ffffff" stroke-width="2.5"/>` +
+      `<circle cx="50" cy="50" r="5" fill="#ffffff"/>`;
+    return ballast + sleepers + railStroke(r1) + railStroke(r2) + hub;
+  }
+
+  function renderOccupiedMarker(isClue) {
+    const ringColor = isClue ? "#b45309" : "#1d6f5f";
+    return (
+      `<circle cx="50" cy="50" r="22" fill="#e6dac3" stroke="${ringColor}" stroke-width="2.5" stroke-dasharray="${isClue ? "" : "5 4"}"/>` +
+      sleeperLine(37, 42, 63, 42) +
+      sleeperLine(37, 58, 63, 58) +
+      `<circle cx="50" cy="50" r="7" fill="${ringColor}"/>`
+    );
+  }
+
+  function renderEmptyCross() {
+    return (
+      `<line x1="33" y1="33" x2="67" y2="67" stroke="#5b7345" stroke-width="5" stroke-linecap="round"/>` +
+      `<line x1="67" y1="33" x2="33" y2="67" stroke="#5b7345" stroke-width="5" stroke-linecap="round"/>`
+    );
+  }
+
+  function renderMeadowDetail(r, c) {
+    // Deterministic gentle grass tuft or tiny meadow flower tucked near a corner
+    const seed = state?.puzzle?.seed || 1;
+    const h = ((r * 37 + c * 73 + seed * 17) >>> 0) % 11;
+    if (h === 0 || h === 4) {
+      // Soft grass tuft bottom-right
+      return `<g opacity="0.58" stroke="#78a64c" stroke-width="2.4" stroke-linecap="round" fill="none">
+        <path d="M74 86 Q72 78 68 74"/>
+        <path d="M78 86 Q79 76 79 72"/>
+        <path d="M82 86 Q85 78 89 75"/>
+      </g>`;
+    }
+    if (h === 2) {
+      // Soft grass tuft top-left
+      return `<g opacity="0.52" stroke="#78a64c" stroke-width="2.2" stroke-linecap="round" fill="none">
+        <path d="M16 26 Q14 19 11 16"/>
+        <path d="M20 26 Q21 18 22 14"/>
+        <path d="M24 26 Q26 20 29 18"/>
+      </g>`;
+    }
+    if (h === 7) {
+      // Tiny white meadow daisy tucked in bottom-left
+      return `<g opacity="0.85">
+        <circle cx="19" cy="80" r="2.6" fill="#ffffff"/>
+        <circle cx="24" cy="80" r="2.6" fill="#ffffff"/>
+        <circle cx="21.5" cy="77.5" r="2.6" fill="#ffffff"/>
+        <circle cx="21.5" cy="82.5" r="2.6" fill="#ffffff"/>
+        <circle cx="21.5" cy="80" r="2.1" fill="#f4c430"/>
+      </g>`;
+    }
+    if (h === 9) {
+      // Tiny golden buttercup tucked in top-right
+      return `<g opacity="0.8">
+        <circle cx="79" cy="20" r="2.5" fill="#fde047"/>
+        <circle cx="83" cy="20" r="2.5" fill="#fde047"/>
+        <circle cx="81" cy="18" r="2.5" fill="#fde047"/>
+        <circle cx="81" cy="22" r="2.5" fill="#fde047"/>
+        <circle cx="81" cy="20" r="1.7" fill="#d97706"/>
+      </g>`;
+    }
+    return "";
+  }
+
+  function renderWaterTile(r, c) {
+    const n = state.puzzle.size;
+    const isRiver = state.waterKind === "river";
+    const hasWater = (rr, cc) => {
+      if (rr < 0 || rr >= n || cc < 0 || cc >= n) {
+        return isRiver; // let rivers flow cleanly off the board border
+      }
+      return state.obstacles.has(cellKey(rr, cc));
+    };
+
+    const connN = hasWater(r - 1, c);
+    const connS = hasWater(r + 1, c);
+    const connW = hasWater(r, c - 1);
+    const connE = hasWater(r, c + 1);
+
+    const bankR = isRiver ? 41 : 45;
+    const waterR = isRiver ? 34 : 39;
+    const bankW = isRiver ? 74 : 82;
+    const waterW = isRiver ? 60 : 68;
+
+    // Sandy/mossy shoreline halo layer + sparkling blue water layer merged across neighbors
+    let banks = `<circle cx="50" cy="50" r="${bankR}" fill="#dbe7b6"/>`;
+    let foam = `<circle cx="50" cy="50" r="${waterR + 3}" fill="#a5dcf6"/>`;
+    let water = `<circle cx="50" cy="50" r="${waterR}" fill="#48a3db"/>`;
+
+    const addArm = (x1, y1, x2, y2) => {
+      banks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#dbe7b6" stroke-width="${bankW}" stroke-linecap="butt"/>`;
+      foam += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#a5dcf6" stroke-width="${waterW + 6}" stroke-linecap="butt"/>`;
+      water += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#48a3db" stroke-width="${waterW}" stroke-linecap="butt"/>`;
+    };
+
+    if (connN) addArm(50, 50, 50, 0);
+    if (connS) addArm(50, 50, 50, 100);
+    if (connW) addArm(50, 50, 0, 50);
+    if (connE) addArm(50, 50, 100, 50);
+
+    // Gentle animated water ripples
+    const ripples = `
+      <g class="water-ripple" stroke="rgba(255, 255, 255, 0.72)" stroke-width="2.4" stroke-linecap="round" fill="none">
+        <path d="M31 41 Q38 37 45 41"/>
+        <path d="M54 61 Q61 57 68 61"/>
+      </g>
+    `;
+
+    // Charming deterministic pond/river flora or tiny duck
+    const obsList = state.puzzle.obstacles || [];
+    const firstObs = obsList[0];
+    const isFirstObs = firstObs && firstObs[0] === r && firstObs[1] === c;
+    const seed = state?.puzzle?.seed || 1;
+    const h = ((r * 29 + c * 53 + seed * 13) >>> 0) % 5;
+
+    let charm = "";
+    if (isFirstObs && !isRiver) {
+      // Adorable tiny yellow duck floating on the pond!
+      charm = `
+        <g class="duck-bob">
+          <ellipse cx="52" cy="56" rx="12" ry="7.5" fill="#facc15" stroke="#b45309" stroke-width="1.4"/>
+          <circle cx="43" cy="48" r="6" fill="#facc15" stroke="#b45309" stroke-width="1.4"/>
+          <path d="M37 48 L32 50 L37.5 51.5 Z" fill="#ea580c"/>
+          <circle cx="41.5" cy="46.8" r="1.2" fill="#1e293b"/>
+          <path d="M51 54 Q56 52 59 56" fill="none" stroke="#eab308" stroke-width="1.6" stroke-linecap="round"/>
+        </g>
+      `;
+    } else if (h === 1 || h === 3) {
+      // Green lily pad with a tiny pink water-lily blossom
+      charm = `
+        <g>
+          <path d="M58 46 A11 11 0 1 1 48 36 L50 47 Z" fill="#4f9d53" stroke="#2f6f35" stroke-width="1.2"/>
+          <circle cx="51" cy="44" r="3.4" fill="#fbcfe8"/>
+          <circle cx="51" cy="44" r="1.5" fill="#f59e0b"/>
+        </g>
+      `;
+    }
+
+    return banks + foam + water + ripples + charm;
+  }
+
+  function buildCellSvg(r, c) {
+    const key = cellKey(r, c);
+    if (state.obstacles.has(key)) {
+      return `<svg viewBox="0 0 100 100">${renderWaterTile(r, c)}</svg>`;
+    }
+    const meadow = renderMeadowDetail(r, c);
+    if (state.empty.has(key)) {
+      return `<svg viewBox="0 0 100 100">${meadow}${renderEmptyCross()}</svg>`;
+    }
+    if (!state.occupied.has(key)) {
+      return meadow ? `<svg viewBox="0 0 100 100">${meadow}</svg>` : "";
+    }
+
+    const conns = Array.from(getCellConnections(r, c)).sort();
+    let inner = "";
+
+    if (conns.length === 0) {
+      inner = renderOccupiedMarker(state.clueCells.has(key));
+    } else if (conns.length === 1) {
+      const hubColor =
+        key === state.startKey ? "#15803d" : key === state.endKey ? "#b45309" : "#1d6f5f";
+      inner = renderStub(conns[0], hubColor);
+    } else if (conns.length === 2) {
+      const pair = conns.join("");
+      if (pair === "NS") {
+        inner = renderStraight(true);
+      } else if (pair === "EW") {
+        inner = renderStraight(false);
+      } else {
+        inner = renderCurve(pair);
+      }
+    }
+
+    return `<svg viewBox="0 0 100 100">${meadow}${inner}</svg>`;
+  }
+
+  function buildApronStubSvg(edgeSide) {
+    // Draws a short track stub inside the apron touching the board border
+    if (edgeSide === "N" || edgeSide === "S") {
+      const y1 = edgeSide === "N" ? 50 : 0;
+      const y2 = edgeSide === "N" ? 100 : 50;
+      return `<svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <line x1="40" y1="${y1}" x2="40" y2="${y2}" stroke="#334155" stroke-width="3.5" vector-effect="non-scaling-stroke"/>
+        <line x1="60" y1="${y1}" x2="60" y2="${y2}" stroke="#334155" stroke-width="3.5" vector-effect="non-scaling-stroke"/>
+      </svg>`;
+    }
+    const x1 = edgeSide === "W" ? 50 : 0;
+    const x2 = edgeSide === "W" ? 100 : 50;
+    return `<svg viewBox="0 0 100 100" preserveAspectRatio="none">
+      <line x1="${x1}" y1="40" x2="${x2}" y2="40" stroke="#334155" stroke-width="3.5" vector-effect="non-scaling-stroke"/>
+      <line x1="${x1}" y1="60" x2="${x2}" y2="60" stroke="#334155" stroke-width="3.5" vector-effect="non-scaling-stroke"/>
+    </svg>`;
+  }
+
+  // ---- Rendering ----
+
+  function heartSvg(isFull) {
+    const path =
+      "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+    if (isFull) {
+      return `<svg class="heart-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="${path}" fill="#e11d48" stroke="#be123c" stroke-width="1.2"/>
+        <path d="M7.6 6.2c-1.3 0-2.4 1-2.5 2.4" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>`;
+    }
+    return `<svg class="heart-svg" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="${path}" fill="none" stroke="#c4b9a8" stroke-width="1.8" stroke-linejoin="round"/>
+    </svg>`;
+  }
+
+  function renderHud() {
+    livesEl.innerHTML = "";
+    livesEl.setAttribute("aria-label", `${state.lives} of ${MAX_LIVES} lives remaining`);
+    livesEl.title = `${state.lives} of ${MAX_LIVES} lives remaining`;
+    for (let i = 0; i < MAX_LIVES; i++) {
+      const isFull = i < state.lives;
+      const span = document.createElement("span");
+      span.className = "heart " + (isFull ? "full" : "lost");
+      span.innerHTML = heartSvg(isFull);
+      livesEl.appendChild(span);
+    }
+
+    progressEl.textContent = `${state.edges.size} / ${state.solutionEdges.size}`;
+    const lvl = state.puzzle.level || currentLevel;
+    const label = state.puzzle.difficulty_label || LEVEL_LABELS[lvl] || "";
+    const band = lvl <= 3 ? "band-low" : lvl <= 6 ? "band-mid" : "band-high";
+    difficultyDisplayEl.textContent = `${lvl}/10 · ${label}`;
+    difficultyDisplayEl.className = `hud-value diff-pill ${band}`;
+    const code = formatPuzzleCode(state.puzzle.size, lvl, state.puzzle.seed);
+    seedDisplayEl.textContent = code;
+    if (bookmarkBtnEl) {
+      const saved = isCodeSaved(code);
+      bookmarkBtnEl.textContent = saved ? "★" : "☆";
+      bookmarkBtnEl.classList.toggle("saved", saved);
+      bookmarkBtnEl.title = saved ? "Remove from Saved Favorites" : "Save puzzle to Favorites";
+    }
+  }
+
+  function renderSelectedInfo() {
+    if (!state || !state.selected) {
+      selectedCoordEl.textContent = "—";
+      return;
+    }
+    const [r, c] = state.selected;
+    selectedCoordEl.textContent = `R${r + 1} C${c + 1}`;
+  }
+
+  function buildSideTrainSvg() {
+    return `
+      <svg viewBox="0 0 420 92" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <!-- Soft distant meadow hills -->
+        <ellipse cx="78" cy="74" rx="110" ry="26" fill="#a8d174" opacity="0.7"/>
+        <ellipse cx="330" cy="76" rx="130" ry="28" fill="#9bc766" opacity="0.7"/>
+        <!-- Little track bed & sleepers -->
+        <rect x="0" y="74" width="420" height="7" fill="#d8cab2"/>
+        <g stroke="#8c5a3c" stroke-width="4" stroke-linecap="round">
+          <line x1="18" y1="77" x2="26" y2="77"/><line x1="42" y1="77" x2="50" y2="77"/>
+          <line x1="66" y1="77" x2="74" y2="77"/><line x1="90" y1="77" x2="98" y2="77"/>
+          <line x1="114" y1="77" x2="122" y2="77"/><line x1="138" y1="77" x2="146" y2="77"/>
+          <line x1="162" y1="77" x2="170" y2="77"/><line x1="186" y1="77" x2="194" y2="77"/>
+          <line x1="210" y1="77" x2="218" y2="77"/><line x1="234" y1="77" x2="242" y2="77"/>
+          <line x1="258" y1="77" x2="266" y2="77"/><line x1="282" y1="77" x2="290" y2="77"/>
+          <line x1="306" y1="77" x2="314" y2="77"/><line x1="330" y1="77" x2="338" y2="77"/>
+          <line x1="354" y1="77" x2="362" y2="77"/><line x1="378" y1="77" x2="386" y2="77"/>
+          <line x1="402" y1="77" x2="410" y2="77"/>
+        </g>
+        <line x1="0" y1="75" x2="420" y2="75" stroke="#475569" stroke-width="2.4"/>
+
+        <!-- Little station signpost on the right -->
+        <g transform="translate(345, 36)">
+          <rect x="6" y="14" width="3.5" height="26" fill="#7c4f2b"/>
+          <rect x="-8" y="6" width="32" height="12" rx="3" fill="#fffdf6" stroke="#c45d19" stroke-width="1.6"/>
+          <text x="8" y="15" text-anchor="middle" font-family="Georgia, serif" font-size="8.5" font-weight="700" fill="#b45309">EXIT</text>
+        </g>
+
+        <!-- Continuous animated steam puffs rising from chimney (x=271, y=26) -->
+        <g>
+          <circle class="side-puff p1" cx="271" cy="24" r="6.5" fill="#ffffff" stroke="#c3d5e2" stroke-width="1"/>
+          <circle class="side-puff p2" cx="271" cy="24" r="8" fill="#ffffff" stroke="#c3d5e2" stroke-width="1"/>
+          <circle class="side-puff p3" cx="271" cy="24" r="7" fill="#ffffff" stroke="#c3d5e2" stroke-width="1"/>
+          <circle class="side-puff p4" cx="271" cy="24" r="8.5" fill="#ffffff" stroke="#c3d5e2" stroke-width="1"/>
+        </g>
+
+        <!-- Sideways-on Passenger Coach -->
+        <g class="side-train-body">
+          <!-- Coupler bar -->
+          <rect x="176" y="61" width="16" height="3.5" rx="1.5" fill="#475569"/>
+          <!-- Coach chassis -->
+          <rect x="86" y="60" width="94" height="6" rx="2" fill="#5b3114"/>
+          <!-- Coach body -->
+          <rect x="90" y="37" width="86" height="24" rx="4" fill="#c0392b" stroke="#7f1d1d" stroke-width="1.6"/>
+          <rect x="90" y="40" width="86" height="13" fill="#f7ead0"/>
+          <!-- Coach windows -->
+          <rect x="97" y="42" width="14" height="9" rx="2" fill="#bae6fd" stroke="#b9833a" stroke-width="1.2"/>
+          <rect x="117" y="42" width="14" height="9" rx="2" fill="#bae6fd" stroke="#b9833a" stroke-width="1.2"/>
+          <rect x="137" y="42" width="14" height="9" rx="2" fill="#bae6fd" stroke="#b9833a" stroke-width="1.2"/>
+          <rect x="157" y="42" width="14" height="9" rx="2" fill="#bae6fd" stroke="#b9833a" stroke-width="1.2"/>
+          <!-- Coach curved roof -->
+          <path d="M86 38 Q133 30 180 38 Z" fill="#8c5a3c" stroke="#5b3114" stroke-width="1.4"/>
+          <rect x="108" y="31" width="50" height="4" rx="2" fill="#d49b3d"/>
+          <!-- Coach wheels -->
+          <circle cx="108" cy="68" r="6.5" fill="#334155" stroke="#d49b3d" stroke-width="2"/>
+          <circle cx="108" cy="68" r="2" fill="#f5d896"/>
+          <circle cx="158" cy="68" r="6.5" fill="#334155" stroke="#d49b3d" stroke-width="2"/>
+          <circle cx="158" cy="68" r="2" fill="#f5d896"/>
+        </g>
+
+        <!-- Sideways-on Steam Locomotive (Bella's Loco!) -->
+        <g class="side-train-body">
+          <!-- Undercarriage -->
+          <rect x="188" y="60" width="102" height="6.5" rx="2" fill="#2c3540"/>
+          <!-- Crimson cab -->
+          <rect x="191" y="32" width="34" height="29" rx="3" fill="#c0392b" stroke="#7f1d1d" stroke-width="1.6"/>
+          <!-- Cab roof overhang -->
+          <path d="M186 33 Q208 26 230 33 L228 36 L188 36 Z" fill="#8e281d" stroke="#5c1710" stroke-width="1.3"/>
+          <!-- Cab window with golden trim -->
+          <rect x="198" y="38" width="18" height="12" rx="2.5" fill="#fef3c7" stroke="#d49b3d" stroke-width="1.5"/>
+          <!-- Emerald boiler -->
+          <rect x="224" y="40" width="52" height="21" rx="4" fill="#1e6f54" stroke="#114635" stroke-width="1.6"/>
+          <rect x="226" y="43" width="46" height="3.5" rx="1.7" fill="rgba(255,255,255,0.28)"/>
+          <!-- Brass boiler bands -->
+          <rect x="236" y="40" width="3" height="21" fill="#e0a943"/>
+          <rect x="255" y="40" width="3" height="21" fill="#e0a943"/>
+          <!-- Brass steam dome -->
+          <path d="M241 40 C241 31 252 31 252 40 Z" fill="#e6b24c" stroke="#8a5a14" stroke-width="1.3"/>
+          <!-- Front black smokebox -->
+          <rect x="264" y="39" width="21" height="22" rx="3.5" fill="#2c3540" stroke="#181f26" stroke-width="1.5"/>
+          <!-- Chimney / smokestack -->
+          <rect x="267" y="25" width="8.5" height="15" rx="1.5" fill="#1f2937" stroke="#111827" stroke-width="1.2"/>
+          <rect x="265" y="24" width="12.5" height="3.5" rx="1.5" fill="#e0a943" stroke="#8a5a14" stroke-width="1"/>
+          <!-- Golden cowcatcher & headlamp -->
+          <path d="M285 66 L300 66 L286 55 Z" fill="#d99b38" stroke="#8a5a14" stroke-width="1.3" stroke-linejoin="round"/>
+          <circle cx="287" cy="46" r="3.4" fill="#fef08a" stroke="#b45309" stroke-width="1.2"/>
+          <!-- Spoked driving wheels + connecting rod -->
+          <circle cx="205" cy="67.5" r="8" fill="#334155" stroke="#e0a943" stroke-width="2.2"/>
+          <circle cx="205" cy="67.5" r="2.4" fill="#fef3c7"/>
+          <circle cx="232" cy="67.5" r="8" fill="#334155" stroke="#e0a943" stroke-width="2.2"/>
+          <circle cx="232" cy="67.5" r="2.4" fill="#fef3c7"/>
+          <circle cx="258" cy="68.5" r="7" fill="#334155" stroke="#e0a943" stroke-width="2"/>
+          <circle cx="258" cy="68.5" r="2" fill="#fef3c7"/>
+          <circle cx="277" cy="69.5" r="5.8" fill="#334155" stroke="#e0a943" stroke-width="1.8"/>
+          <line x1="205" y1="67.5" x2="258" y2="68.5" stroke="#e0a943" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  function renderBanner() {
+    if (state.status === "won") {
+      bannerEl.className = "banner won";
+      bannerEl.innerHTML = `
+        <div class="banner-top">
+          <span>All aboard! Track complete — toot toot!</span>
+          <div class="banner-actions">
+            <button class="action-btn" data-banner="replay">Replay Train</button>
+            <button class="action-btn btn-primary" data-banner="new">New Puzzle</button>
+          </div>
+        </div>
+        <div class="victory-stage" aria-label="Bella's Loco puffing happily at the station">
+          ${buildSideTrainSvg()}
+        </div>
+      `;
+    } else if (state.status === "lost") {
+      bannerEl.className = "banner lost";
+      bannerEl.innerHTML = `
+        <span>Out of steam! No lives left.</span>
+        <div class="banner-actions">
+          <button class="action-btn" data-banner="restart">Try Again</button>
+          <button class="action-btn" data-banner="reveal">Reveal Solution</button>
+          <button class="action-btn btn-primary" data-banner="new">New Puzzle</button>
+        </div>
+      `;
+    } else {
+      bannerEl.className = "banner hidden";
+      bannerEl.innerHTML = "";
+    }
+  }
+
+  function renderBoard() {
+    const { puzzle, occupied, empty, selected, startKey, endKey, clueCells } = state;
+    const n = puzzle.size;
+    boardEl.classList.toggle("size-8", n >= 8);
+
+    // Grid layout:
+    // Cols: [row-count] [W-apron] [0..n-1] [E-apron]
+    // Rows: [col-count] [N-apron] [0..n-1] [S-apron]
+    boardEl.style.gridTemplateColumns = `var(--header-size) var(--apron-size) repeat(${n}, var(--cell-size)) var(--apron-size)`;
+    boardEl.style.gridTemplateRows = `var(--header-size) var(--apron-size) repeat(${n}, var(--cell-size)) var(--apron-size)`;
+    boardEl.innerHTML = "";
+
+    const rowOccupied = Array(n).fill(0);
+    const colOccupied = Array(n).fill(0);
+    for (const k of occupied) {
+      const [r, c] = k.split(",").map(Number);
+      rowOccupied[r]++;
+      colOccupied[c]++;
+    }
+
+    function addEmptySpacer() {
+      boardEl.appendChild(document.createElement("div"));
+    }
+
+    function makeApron(edgeSide, r, c) {
+      const div = document.createElement("div");
+      div.className = "apron";
+      const isStart = puzzle.start[0] === r && puzzle.start[1] === c && puzzle.start_edge === edgeSide;
+      const isEnd = puzzle.end[0] === r && puzzle.end[1] === c && puzzle.end_edge === edgeSide;
+      if (isStart || isEnd) {
+        div.innerHTML =
+          buildApronStubSvg(edgeSide) +
+          `<span class="station-tag ${isStart ? "start" : "end"}" title="${isStart ? "Start" : "End"}">${isStart ? "S" : "E"}</span>`;
+      }
+      return div;
+    }
+
+    // Row 0: Column count headers
+    addEmptySpacer();
+    addEmptySpacer();
+    for (let c = 0; c < n; c++) {
+      const hdr = document.createElement("div");
+      hdr.className = "count-header" + (colOccupied[c] === puzzle.col_counts[c] ? " done" : "");
+      hdr.textContent = String(puzzle.col_counts[c]);
+      hdr.title = `Column ${c + 1}: ${colOccupied[c]} / ${puzzle.col_counts[c]} occupied`;
+      boardEl.appendChild(hdr);
+    }
+    addEmptySpacer();
+
+    // Row 1: North apron
+    addEmptySpacer();
+    addEmptySpacer();
+    for (let c = 0; c < n; c++) {
+      boardEl.appendChild(makeApron("N", 0, c));
+    }
+    addEmptySpacer();
+
+    // Rows 2..n+1: [row-count] [W-apron] [cells...] [E-apron]
+    for (let r = 0; r < n; r++) {
+      const rhdr = document.createElement("div");
+      rhdr.className = "count-header" + (rowOccupied[r] === puzzle.row_counts[r] ? " done" : "");
+      rhdr.textContent = String(puzzle.row_counts[r]);
+      rhdr.title = `Row ${r + 1}: ${rowOccupied[r]} / ${puzzle.row_counts[r]} occupied`;
+      boardEl.appendChild(rhdr);
+
+      boardEl.appendChild(makeApron("W", r, 0));
+
+      for (let c = 0; c < n; c++) {
+        const key = cellKey(r, c);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cell";
+        btn.dataset.r = String(r);
+        btn.dataset.c = String(c);
+        btn.setAttribute("aria-label", `Row ${r + 1} Column ${c + 1}`);
+
+        if ((r + c) % 2 === 1) btn.classList.add("alt-grass");
+        if (r === 0) btn.classList.add("top-edge");
+        if (r === n - 1) btn.classList.add("bottom-edge");
+        if (c === 0) btn.classList.add("left-edge");
+        if (c === n - 1) btn.classList.add("right-edge");
+        if (occupied.has(key)) btn.classList.add("is-occupied");
+        if (empty.has(key)) btn.classList.add("is-empty");
+        if (state.obstacles.has(key)) btn.classList.add("is-water");
+        if (selected && selected[0] === r && selected[1] === c) {
+          btn.classList.add("selected");
+        }
+
+        btn.innerHTML = buildCellSvg(r, c);
+
+        if (key === startKey) {
+          btn.insertAdjacentHTML("beforeend", `<span class="cell-badge start">S</span>`);
+        } else if (key === endKey) {
+          btn.insertAdjacentHTML("beforeend", `<span class="cell-badge end">E</span>`);
+        } else if (clueCells.has(key)) {
+          btn.insertAdjacentHTML("beforeend", `<span class="cell-badge clue">★</span>`);
+        }
+
+        btn.addEventListener("click", () => {
+          if (document.activeElement && document.activeElement.tagName === "INPUT") {
+            document.activeElement.blur();
+          }
+          selectCell(r, c);
+        });
+        boardEl.appendChild(btn);
+      }
+
+      boardEl.appendChild(makeApron("E", r, n - 1));
+    }
+
+    // Final row: South apron
+    addEmptySpacer();
+    addEmptySpacer();
+    for (let c = 0; c < n; c++) {
+      boardEl.appendChild(makeApron("S", n - 1, c));
+    }
+    addEmptySpacer();
+
+    // Attach persistent locomotive SVG overlay flush over the N x N grid cells
+    boardEl.style.setProperty("--grid-n", String(n));
+    locoOverlayEl.setAttribute("viewBox", `0 0 ${n * 100} ${n * 100}`);
+    boardEl.appendChild(locoOverlayEl);
+  }
+
+  function renderAll() {
+    renderHud();
+    renderBoard();
+    renderSelectedInfo();
+    renderBanner();
+  }
+
+  // ---- Puzzle loading ----
+
+  function setActiveSizeButton(sz) {
+    currentSize = sz;
+    sizeButtons.forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.dataset.size) === sz);
+    });
+  }
+
+  function setActiveLevelButton(lvl) {
+    currentLevel = lvl;
+    levelButtons.forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.dataset.level) === lvl);
+    });
+    if (levelLabelTextEl) {
+      levelLabelTextEl.textContent = `${lvl}/10 · ${LEVEL_LABELS[lvl] || ""}`;
+    }
+  }
+
+  function useLocalEngine() {
+    return typeof window.TraxEngine !== "undefined";
+  }
+
+  async function loadPuzzle(seed = null, level = currentLevel, size = currentSize, { isBackNav = false } = {}) {
+    const prevCode = isBackNav ? null : currentPuzzleCode();
+    setFeedback(`Generating ${size}×${size} · ${level}/10 (${LEVEL_LABELS[level] || ""}) puzzle…`);
+    if (useLocalEngine()) {
+      // Yield one frame so the loading feedback renders before generating
+      await new Promise((resolve) => setTimeout(resolve, 12));
+      try {
+        const data = window.TraxEngine.generatePuzzle({ seed, size, level });
+        state = buildInitialState(data);
+        setActiveSizeButton(data.size);
+        setActiveLevelButton(data.level);
+        recordPuzzleInHistory(data, { pushPrevFrom: prevCode });
+        renderAll();
+        syncLocomotive({ reset: true });
+        setFeedback("Click or use ↑ ↓ ← → to move between cells. Press Shift + ↑ ↓ ← → from a track cell to extend; Y = occupied, X = empty.");
+      } catch (err) {
+        setFeedback(err?.message || "Failed to generate puzzle.", "error");
+      }
+      return;
+    }
+
+    const params = new URLSearchParams();
+    params.set("size", String(size));
+    params.set("level", String(level));
+    if (seed !== null) {
+      params.set("seed", String(seed));
+    }
+    const url = `/api/puzzle?${params.toString()}`;
+    try {
+      const resp = await fetch(url);
+      const data = await resp.json();
+      if (!resp.ok) {
+        setFeedback(data.error || "Failed to load puzzle.", "error");
+        return;
+      }
+      state = buildInitialState(data);
+      setActiveSizeButton(data.size);
+      setActiveLevelButton(data.level);
+      recordPuzzleInHistory(data, { pushPrevFrom: prevCode });
+      renderAll();
+      syncLocomotive({ reset: true });
+      setFeedback("Click or use ↑ ↓ ← → to move between cells. Press Shift + ↑ ↓ ← → from a track cell to extend; Y = occupied, X = empty.");
+    } catch (err) {
+      setFeedback("Could not connect to proto_server.py.", "error");
+    }
+  }
+
+  // ---- Events ----
+
+  window.addEventListener("keydown", (e) => {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
+      return;
+    }
+    if (!state) return;
+
+    if (ARROW_TO_DIR[e.key]) {
+      e.preventDefault();
+      if (e.shiftKey) {
+        extendTrack(ARROW_TO_DIR[e.key]);
+      } else {
+        moveSelection(ARROW_TO_DIR[e.key]);
+      }
+      return;
+    }
+
+    if (state.status !== "playing") return;
+
+    const lower = e.key.toLowerCase();
+    if (lower === "x") {
+      e.preventDefault();
+      markNotOccupied();
+    } else if (lower === "y") {
+      e.preventDefault();
+      markOccupied();
+    }
+  });
+
+  document.querySelectorAll(".pad-btn").forEach((btn) => {
+    btn.addEventListener("click", () => extendTrack(btn.dataset.dir));
+  });
+
+  document.getElementById("btn-mark-y").addEventListener("click", markOccupied);
+  document.getElementById("btn-mark-x").addEventListener("click", markNotOccupied);
+  document.getElementById("btn-new").addEventListener("click", () => loadPuzzle());
+  document.getElementById("btn-restart").addEventListener("click", restartPuzzle);
+  document.getElementById("btn-reveal").addEventListener("click", revealSolution);
+
+  if (prevBtnEl) {
+    prevBtnEl.addEventListener("click", () => {
+      if (navBackStack.length === 0) return;
+      const prevCode = navBackStack.pop();
+      updateNavButtons();
+      jumpToCode(prevCode, { isBackNav: true });
+    });
+  }
+
+  seedDisplayEl.addEventListener("click", async () => {
+    const code = currentPuzzleCode();
+    if (!code) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(code);
+      } else {
+        const tmp = document.createElement("textarea");
+        tmp.value = code;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        document.body.removeChild(tmp);
+      }
+      seedDisplayEl.classList.add("copied");
+      seedDisplayEl.textContent = "Copied!";
+      setFeedback(`Copied puzzle code ${code} — paste it into Load anytime to replay this exact puzzle.`, "ok");
+      setTimeout(() => {
+        seedDisplayEl.classList.remove("copied");
+        if (state) seedDisplayEl.textContent = currentPuzzleCode();
+      }, 1300);
+    } catch (_) {
+      setFeedback(`Puzzle code: ${code}`);
+    }
+  });
+
+  if (bookmarkBtnEl) {
+    bookmarkBtnEl.addEventListener("click", () => {
+      toggleBookmarkCode(currentPuzzleCode());
+    });
+  }
+
+  if (soundBtnEl) {
+    soundBtnEl.addEventListener("click", () => {
+      soundMuted = !soundMuted;
+      try {
+        localStorage.setItem(SOUND_KEY, soundMuted ? "1" : "0");
+      } catch (_) {}
+      updateSoundButton();
+      if (!soundMuted) {
+        SFX.markY();
+      }
+    });
+  }
+
+  historyTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      historyTab = tab.dataset.tab;
+      historyTabs.forEach((t) => {
+        const active = t.dataset.tab === historyTab;
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-selected", String(active));
+      });
+      renderHistory();
+    });
+  });
+
+  sizeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sz = Number(btn.dataset.size);
+      setActiveSizeButton(sz);
+      loadPuzzle(null, currentLevel, sz);
+    });
+  });
+
+  levelButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const lvl = Number(btn.dataset.level);
+      setActiveLevelButton(lvl);
+      loadPuzzle(null, lvl, currentSize);
+    });
+  });
+
+  bannerEl.addEventListener("click", (e) => {
+    const action = e.target?.dataset?.banner;
+    if (action === "replay") runVictoryTrain();
+    if (action === "new") loadPuzzle();
+    if (action === "restart") restartPuzzle();
+    if (action === "reveal") revealSolution();
+  });
+
+  seedFormEl.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const raw = seedInputEl.value.trim();
+    if (!raw) return;
+    seedInputEl.blur();
+    jumpToCode(raw);
+    seedInputEl.value = "";
+  });
+
+  // Boot: restore puzzle from URL hash (#8-L5-42) if provided, else generate fresh
+  updateSoundButton();
+  renderHistory();
+  updateNavButtons();
+  const initialFromHash = parsePuzzleCode(window.location.hash);
+  if (initialFromHash) {
+    setActiveSizeButton(initialFromHash.size);
+    setActiveLevelButton(initialFromHash.level);
+    loadPuzzle(initialFromHash.seed, initialFromHash.level, initialFromHash.size, { isBackNav: true });
+  } else {
+    loadPuzzle();
+  }
+})();
+
+  </script>
+</body>
+</html>
