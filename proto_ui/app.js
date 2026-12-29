@@ -28,9 +28,7 @@
 
   const boardEl = document.getElementById("board");
   const livesEl = document.getElementById("lives");
-  const progressEl = document.getElementById("track-progress");
-  const difficultyDisplayEl = document.getElementById("difficulty-display");
-  const levelLabelTextEl = document.getElementById("level-label-text");
+  const levelSelectEl = document.getElementById("level-select");
   const seedDisplayEl = document.getElementById("seed-display");
   const bookmarkBtnEl = document.getElementById("btn-bookmark");
   const soundBtnEl = document.getElementById("btn-sound");
@@ -39,10 +37,8 @@
   const historyTabs = Array.from(document.querySelectorAll(".history-tab"));
   const feedbackEl = document.getElementById("feedback");
   const bannerEl = document.getElementById("banner");
-  const selectedCoordEl = document.getElementById("selected-coord");
   const seedFormEl = document.getElementById("seed-form");
   const seedInputEl = document.getElementById("seed-input");
-  const levelButtons = Array.from(document.querySelectorAll(".level-btn"));
   const sizeButtons = Array.from(document.querySelectorAll(".size-btn"));
   const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
 
@@ -96,10 +92,20 @@
 
   function updateSoundButton() {
     if (!soundBtnEl) return;
-    soundBtnEl.textContent = soundMuted ? "🔇" : "🔊";
+    const svgOn = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/>
+      <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+      <path d="M19 5.5a9.5 9.5 0 0 1 0 13"/>
+    </svg>`;
+    const svgOff = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/>
+      <line x1="22" y1="9" x2="16" y2="15"/>
+      <line x1="16" y1="9" x2="22" y2="15"/>
+    </svg>`;
+    soundBtnEl.innerHTML = `${soundMuted ? svgOff : svgOn}<span>${soundMuted ? "Muted" : "Sound"}</span>`;
     soundBtnEl.classList.toggle("muted", soundMuted);
     soundBtnEl.setAttribute("aria-pressed", String(!soundMuted));
-    soundBtnEl.title = soundMuted ? "Unmute sound effects" : "Mute sound effects";
+    soundBtnEl.title = soundMuted ? "Turn sound effects on" : "Mute sound effects";
   }
 
   const SFX = {
@@ -548,7 +554,7 @@
       return;
     }
     setActiveSizeButton(parsed.size);
-    setActiveLevelButton(parsed.level);
+    setActiveLevelControl(parsed.level);
     loadPuzzle(parsed.seed, parsed.level, parsed.size, { isBackNav });
   }
 
@@ -1033,7 +1039,7 @@
       state.status = "won";
       markCurrentPuzzleSolved();
       const unit = state.lives === 1 ? "life" : "lives";
-      setFeedback(`All aboard! Track complete with ${state.lives} ${unit} remaining!`, "ok");
+      setFeedback(`Track complete with ${state.lives} ${unit} remaining!`, "ok");
       renderBanner();
       runVictoryTrain();
       return true;
@@ -1060,7 +1066,6 @@
   function selectCell(r, c) {
     state.selected = [r, c];
     updateSelectionHighlight();
-    renderSelectedInfo();
     if (state.status === "playing") {
       const key = cellKey(r, c);
       if (state.obstacles.has(key)) {
@@ -1202,7 +1207,6 @@
       SFX.trackLay();
       renderBoard();
       renderHud();
-      renderSelectedInfo();
       if (!checkVictory()) {
         syncLocomotive({ animateAdvance: true });
         const nextConns = getCellConnections(nr, nc);
@@ -1571,12 +1575,8 @@
       livesEl.appendChild(span);
     }
 
-    progressEl.textContent = `${state.edges.size} / ${state.solutionEdges.size}`;
     const lvl = state.puzzle.level || currentLevel;
-    const label = state.puzzle.difficulty_label || LEVEL_LABELS[lvl] || "";
-    const band = lvl <= 3 ? "band-low" : lvl <= 6 ? "band-mid" : "band-high";
-    difficultyDisplayEl.textContent = `${lvl}/10 · ${label}`;
-    difficultyDisplayEl.className = `hud-value diff-pill ${band}`;
+    setActiveLevelControl(lvl);
     const code = formatPuzzleCode(state.puzzle.size, lvl, state.puzzle.seed);
     seedDisplayEl.textContent = code;
     if (bookmarkBtnEl) {
@@ -1585,15 +1585,6 @@
       bookmarkBtnEl.classList.toggle("saved", saved);
       bookmarkBtnEl.title = saved ? "Remove from Saved Favorites" : "Save puzzle to Favorites";
     }
-  }
-
-  function renderSelectedInfo() {
-    if (!state || !state.selected) {
-      selectedCoordEl.textContent = "—";
-      return;
-    }
-    const [r, c] = state.selected;
-    selectedCoordEl.textContent = `R${r + 1} C${c + 1}`;
   }
 
   function buildSideTrainSvg() {
@@ -1700,15 +1691,9 @@
     if (state.status === "won") {
       bannerEl.className = "banner won";
       bannerEl.innerHTML = `
-        <div class="banner-top">
-          <span>All aboard! Track complete — toot toot!</span>
-          <div class="banner-actions">
-            <button class="action-btn" data-banner="replay">Replay Train</button>
-            <button class="action-btn btn-primary" data-banner="new">New Puzzle</button>
-          </div>
-        </div>
         <div class="victory-stage" aria-label="Bella's Loco puffing happily at the station">
           ${buildSideTrainSvg()}
+          <button type="button" class="replay-chip" data-banner="replay" title="Replay victory train run">Replay</button>
         </div>
       `;
     } else if (state.status === "lost") {
@@ -1848,7 +1833,6 @@
   function renderAll() {
     renderHud();
     renderBoard();
-    renderSelectedInfo();
     renderBanner();
   }
 
@@ -1861,13 +1845,12 @@
     });
   }
 
-  function setActiveLevelButton(lvl) {
+  function setActiveLevelControl(lvl) {
     currentLevel = lvl;
-    levelButtons.forEach((btn) => {
-      btn.classList.toggle("active", Number(btn.dataset.level) === lvl);
-    });
-    if (levelLabelTextEl) {
-      levelLabelTextEl.textContent = `${lvl}/10 · ${LEVEL_LABELS[lvl] || ""}`;
+    if (levelSelectEl) {
+      levelSelectEl.value = String(lvl);
+      const band = lvl <= 3 ? "band-low" : lvl <= 6 ? "band-mid" : "band-high";
+      levelSelectEl.className = `level-select ${band}`;
     }
   }
 
@@ -1885,11 +1868,11 @@
         const data = window.TraxEngine.generatePuzzle({ seed, size, level });
         state = buildInitialState(data);
         setActiveSizeButton(data.size);
-        setActiveLevelButton(data.level);
+        setActiveLevelControl(data.level);
         recordPuzzleInHistory(data, { pushPrevFrom: prevCode });
         renderAll();
         syncLocomotive({ reset: true });
-        setFeedback("Click or use ↑ ↓ ← → to move between cells. Press Shift + ↑ ↓ ← → from a track cell to extend; Y = occupied, X = empty.");
+        setFeedback("Drag from any track cell to lay rails, or switch Tap mode below.");
       } catch (err) {
         setFeedback(err?.message || "Failed to generate puzzle.", "error");
       }
@@ -1912,11 +1895,11 @@
       }
       state = buildInitialState(data);
       setActiveSizeButton(data.size);
-      setActiveLevelButton(data.level);
+      setActiveLevelControl(data.level);
       recordPuzzleInHistory(data, { pushPrevFrom: prevCode });
       renderAll();
       syncLocomotive({ reset: true });
-      setFeedback("Click or use ↑ ↓ ← → to move between cells. Press Shift + ↑ ↓ ← → from a track cell to extend; Y = occupied, X = empty.");
+      setFeedback("Drag from any track cell to lay rails, or switch Tap mode below.");
     } catch (err) {
       setFeedback("Could not connect to proto_server.py.", "error");
     }
@@ -2068,22 +2051,8 @@
     btn.addEventListener("click", () => setActiveTapMode(btn.dataset.mode));
   });
 
-  document.querySelectorAll("[data-quick]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (btn.dataset.quick === "new") loadPuzzle();
-      if (btn.dataset.quick === "restart") restartPuzzle();
-    });
-  });
-
-  document.querySelectorAll(".pad-btn").forEach((btn) => {
-    btn.addEventListener("click", () => extendTrack(btn.dataset.dir));
-  });
-
-  document.getElementById("btn-mark-y").addEventListener("click", markOccupied);
-  document.getElementById("btn-mark-x").addEventListener("click", markNotOccupied);
   document.getElementById("btn-new").addEventListener("click", () => loadPuzzle());
   document.getElementById("btn-restart").addEventListener("click", restartPuzzle);
-  document.getElementById("btn-reveal").addEventListener("click", revealSolution);
 
   if (prevBtnEl) {
     prevBtnEl.addEventListener("click", () => {
@@ -2159,13 +2128,13 @@
     });
   });
 
-  levelButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const lvl = Number(btn.dataset.level);
-      setActiveLevelButton(lvl);
+  if (levelSelectEl) {
+    levelSelectEl.addEventListener("change", () => {
+      const lvl = Number(levelSelectEl.value);
+      setActiveLevelControl(lvl);
       loadPuzzle(null, lvl, currentSize);
     });
-  });
+  }
 
   bannerEl.addEventListener("click", (e) => {
     const action = e.target?.dataset?.banner;
@@ -2184,6 +2153,19 @@
     seedInputEl.value = "";
   });
 
+  // Register offline Service Worker when hosted over HTTPS / localhost (skip standalone file://)
+  if (
+    window.TRAX_STANDALONE !== true &&
+    "serviceWorker" in navigator &&
+    (window.location.protocol === "https:" ||
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1")
+  ) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
   // Boot: restore puzzle from URL hash (#8-L5-42) if provided, else generate fresh
   updateSoundButton();
   renderHistory();
@@ -2191,9 +2173,10 @@
   const initialFromHash = parsePuzzleCode(window.location.hash);
   if (initialFromHash) {
     setActiveSizeButton(initialFromHash.size);
-    setActiveLevelButton(initialFromHash.level);
+    setActiveLevelControl(initialFromHash.level);
     loadPuzzle(initialFromHash.seed, initialFromHash.level, initialFromHash.size, { isBackNav: true });
   } else {
+    setActiveLevelControl(currentLevel);
     loadPuzzle();
   }
 })();
