@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#9bcbe8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Bella's Loco" />
   <meta
     http-equiv="Content-Security-Policy"
     content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"
@@ -41,6 +44,11 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  touch-action: manipulation;
 }
 
 body {
@@ -446,6 +454,65 @@ body {
   user-select: none;
   -webkit-user-select: none;
   position: relative;
+  touch-action: none;
+}
+
+.quick-bar {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tap-mode-group {
+  flex: 1;
+  min-width: 240px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.mode-btn {
+  padding: 9px 6px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(72, 52, 26, 0.06);
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+}
+
+.mode-btn:hover {
+  background: #f5eedf;
+}
+
+.mode-btn.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+.mode-btn.mode-y.active {
+  background: var(--start);
+  border-color: var(--start);
+  color: #ffffff;
+}
+
+.mode-btn.mode-x.active {
+  background: #5b7345;
+  border-color: #5b7345;
+  color: #ffffff;
+}
+
+.quick-actions-mobile {
+  display: none;
+  gap: 6px;
 }
 
 .board.size-8 {
@@ -1155,6 +1222,197 @@ kbd {
   75% { transform: translateX(-2px); }
 }
 
+/* ---- Phone & Tablet Responsive Layout ---- */
+@media (max-width: 820px) {
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Put Puzzle settings & Log right below the board on mobile, Controls at the bottom */
+  .card-puzzle { order: 1; }
+  .card-pad { order: 2; }
+  .card-history { order: 3; }
+  .card-controls { order: 4; }
+
+  .quick-actions-mobile {
+    display: flex;
+  }
+}
+
+@media (max-width: 600px) {
+  .app {
+    padding: 10px 8px 28px;
+  }
+
+  .topbar {
+    padding: 10px 12px;
+    gap: 10px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-crest svg {
+    width: 34px;
+    height: 34px;
+  }
+
+  .brand h1 {
+    font-size: 1.38rem;
+  }
+
+  .subtitle {
+    font-size: 0.68rem;
+  }
+
+  .hud {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px 10px;
+    padding-top: 8px;
+    border-top: 1px dashed #e5d7be;
+  }
+
+  .lives-panel,
+  .stat-panel {
+    align-items: flex-start;
+  }
+
+  .heart-svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .hud-value {
+    font-size: 0.9rem;
+  }
+
+  .code-pill {
+    font-size: 0.78rem;
+    padding: 3px 6px;
+  }
+
+  .board-section {
+    gap: 10px;
+  }
+
+  .board-frame {
+    padding: 10px 10px 12px 8px;
+    border-radius: 16px;
+    border-width: 2.5px;
+    overflow-x: visible;
+  }
+
+  .rivet {
+    width: 7px;
+    height: 7px;
+  }
+
+  .rivet.tl { top: 5px; left: 5px; }
+  .rivet.tr { top: 5px; right: 5px; }
+  .rivet.bl { bottom: 5px; left: 5px; }
+  .rivet.br { bottom: 5px; right: 5px; }
+
+  /* Guarantee 6x6 and 8x8 fit full-width on any phone with zero horizontal scroll */
+  .board {
+    --header-size: 26px;
+    --apron-size: 20px;
+    --cell-size: min(56px, calc((100vw - 108px) / 6));
+  }
+
+  .board.size-8 {
+    --header-size: 22px;
+    --apron-size: 17px;
+    --cell-size: min(44px, calc((100vw - 98px) / 8));
+  }
+
+  .count-header {
+    font-size: 0.9rem;
+    margin: 1.5px;
+    border-radius: 7px;
+  }
+
+  .board.size-8 .count-header {
+    font-size: 0.78rem;
+    margin: 1px;
+  }
+
+  .station-tag {
+    width: 19px;
+    height: 19px;
+    font-size: 0.66rem;
+    border-width: 1.5px;
+  }
+
+  .board.size-8 .station-tag {
+    width: 16px;
+    height: 16px;
+    font-size: 0.58rem;
+  }
+
+  .cell-badge {
+    font-size: 0.52rem;
+    padding: 1px 3px;
+    top: 2px;
+    left: 2px;
+  }
+
+  .quick-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tap-mode-group {
+    min-width: 0;
+  }
+
+  .mode-btn {
+    padding: 10px 4px;
+    font-size: 0.78rem;
+  }
+
+  .quick-actions-mobile {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .feedback {
+    font-size: 0.84rem;
+    padding: 8px 10px;
+    min-height: 2.2em;
+  }
+
+  .level-btn {
+    padding: 10px 0;
+    font-size: 0.88rem;
+  }
+
+  .pad-btn {
+    height: 46px;
+    font-size: 1.15rem;
+  }
+
+  .action-btn {
+    padding: 11px 12px;
+    font-size: 0.9rem;
+  }
+
+  /* 16px prevents iOS Safari from auto-zooming on input focus */
+  .seed-form input {
+    font-size: 16px;
+    padding: 9px 10px;
+  }
+
+  .victory-stage {
+    height: 78px;
+  }
+}
+
   </style>
 </head>
 <body>
@@ -1225,26 +1483,38 @@ kbd {
           <div id="board" class="board" aria-label="Bella's Loco board"></div>
         </div>
 
+        <div class="quick-bar" aria-label="Touch and quick actions">
+          <div class="tap-mode-group" role="group" aria-label="Tap mode">
+            <button type="button" class="mode-btn active" data-mode="select" title="Tap selects cell; drag from track to extend">Drag / Select</button>
+            <button type="button" class="mode-btn mode-y" data-mode="y" title="Tap grass cells to mark as Track (Y)">Tap: Track (Y)</button>
+            <button type="button" class="mode-btn mode-x" data-mode="x" title="Tap grass cells to mark as Empty (X)">Tap: Empty (X)</button>
+          </div>
+          <div class="quick-actions-mobile">
+            <button type="button" class="action-btn btn-primary" data-quick="new">New</button>
+            <button type="button" class="action-btn" data-quick="restart">Restart</button>
+          </div>
+        </div>
+
         <div id="feedback" class="feedback" role="status" aria-live="polite">
           Loading puzzle…
         </div>
       </section>
 
       <aside class="sidebar">
-        <div class="card">
+        <div class="card card-controls">
           <h2>Controls</h2>
           <ul class="controls-list">
+            <li><kbd>Drag</kbd> Pull from a track cell to lay rails</li>
             <li><kbd>Click</kbd> or <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> Move between cells</li>
             <li><kbd>Shift</kbd> + <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> Extend track from a track cell</li>
-            <li><kbd>Y</kbd> Mark cell as <strong>occupied</strong></li>
-            <li><kbd>X</kbd> Mark cell as <strong>not occupied</strong></li>
+            <li><kbd>Y</kbd> Mark occupied · <kbd>X</kbd> or <kbd>Right-Click</kbd> Mark empty</li>
           </ul>
           <p class="rule-note">
             You start with <strong>3 lives</strong>. Wrong choices lose a life and do not appear on the board.
           </p>
         </div>
 
-        <div class="card">
+        <div class="card card-pad">
           <h2>Extend Track Pad</h2>
           <div class="pad-grid">
             <div></div>
@@ -1263,7 +1533,7 @@ kbd {
           </div>
         </div>
 
-        <div class="card">
+        <div class="card card-puzzle">
           <h2>Puzzle</h2>
           <div class="size-selector" role="group" aria-label="Grid size">
             <button type="button" class="size-btn active" data-size="6">6 × 6</button>
@@ -1304,7 +1574,7 @@ kbd {
           </form>
         </div>
 
-        <div class="card">
+        <div class="card card-history">
           <div class="history-header">
             <h2>Puzzle Log</h2>
             <div class="history-tabs" role="tablist">
@@ -2495,10 +2765,20 @@ kbd {
   const seedInputEl = document.getElementById("seed-input");
   const levelButtons = Array.from(document.querySelectorAll(".level-btn"));
   const sizeButtons = Array.from(document.querySelectorAll(".size-btn"));
+  const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
 
   let state = null;
   let currentLevel = 5;
   let currentSize = 6;
+  let tapMode = "select"; // "select" | "y" | "x"
+
+  const dragState = {
+    active: false,
+    pointerId: null,
+    lastR: -1,
+    lastC: -1,
+    didDragExtend: false,
+  };
 
   // ---- Synthesized Web Audio Sound Effects (zero external files) ----
   const SOUND_KEY = "bellasLoco.soundMuted.v1";
@@ -3488,9 +3768,19 @@ kbd {
     return false;
   }
 
+  function updateSelectionHighlight() {
+    const prev = boardEl.querySelector(".cell.selected");
+    if (prev) prev.classList.remove("selected");
+    if (state && state.selected) {
+      const [sr, sc] = state.selected;
+      const next = boardEl.querySelector(`.cell[data-r="${sr}"][data-c="${sc}"]`);
+      if (next) next.classList.add("selected");
+    }
+  }
+
   function selectCell(r, c) {
     state.selected = [r, c];
-    renderBoard();
+    updateSelectionHighlight();
     renderSelectedInfo();
     if (state.status === "playing") {
       const key = cellKey(r, c);
@@ -3500,14 +3790,14 @@ kbd {
       } else if (state.occupied.has(key)) {
         const conns = getCellConnections(r, c);
         if (conns.size < 2) {
-          setFeedback("Track cell selected — press Shift + ↑ ↓ ← → to extend the train (or arrows to move).");
+          setFeedback("Track cell selected — drag to a neighbor or press Shift + ↑ ↓ ← → to extend.");
         } else {
-          setFeedback("Track complete in this cell — use arrows or click to move to another cell.");
+          setFeedback("Track complete in this cell — tap another cell or use arrows to move.");
         }
       } else if (state.empty.has(key)) {
-        setFeedback("Marked not occupied (×). Use arrows or click to move to another cell.");
+        setFeedback("Marked not occupied (×). Tap another cell or use arrows to move.");
       } else {
-        setFeedback("Cell selected — press Y (occupied), X (not occupied), or arrows to move.");
+        setFeedback("Cell selected — press Y (occupied), X (not occupied), or use the Tap buttons below.");
       }
     }
   }
@@ -4256,12 +4546,6 @@ kbd {
           btn.insertAdjacentHTML("beforeend", `<span class="cell-badge clue">★</span>`);
         }
 
-        btn.addEventListener("click", () => {
-          if (document.activeElement && document.activeElement.tagName === "INPUT") {
-            document.activeElement.blur();
-          }
-          selectCell(r, c);
-        });
         boardEl.appendChild(btn);
       }
 
@@ -4387,6 +4671,129 @@ kbd {
       e.preventDefault();
       markOccupied();
     }
+  });
+
+  function setActiveTapMode(mode) {
+    tapMode = mode;
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === mode);
+    });
+    if (mode === "y") {
+      setFeedback("Tap Mode: Track (Y) — tap any grass cell to mark it occupied, or drag from track to extend.");
+    } else if (mode === "x") {
+      setFeedback("Tap Mode: Empty (X) — tap any grass cell to mark it empty, or drag from track to extend.");
+    } else {
+      setFeedback("Drag from any track cell to lay rails, or tap a cell to select it.");
+    }
+  }
+
+  function handleBoardPointerMove(e) {
+    if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+    if (!state || state.status !== "playing") {
+      dragState.active = false;
+      return;
+    }
+
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const cellEl = hit && hit.closest ? hit.closest(".cell") : null;
+    if (!cellEl) return;
+
+    const nr = Number(cellEl.dataset.r);
+    const nc = Number(cellEl.dataset.c);
+    if (nr === dragState.lastR && nc === dragState.lastC) return;
+
+    const dr = nr - dragState.lastR;
+    const dc = nc - dragState.lastC;
+    if (Math.abs(dr) + Math.abs(dc) !== 1) return;
+
+    const fromKey = cellKey(dragState.lastR, dragState.lastC);
+    if (!state.occupied.has(fromKey)) {
+      // Only extend tracks when dragging out of a cell that already has track
+      return;
+    }
+
+    const dir = dr === -1 ? "N" : dr === 1 ? "S" : dc === -1 ? "W" : "E";
+    state.selected = [dragState.lastR, dragState.lastC];
+    const livesBefore = state.lives;
+    const edgesBefore = state.edges.size;
+    dragState.didDragExtend = true;
+    extendTrack(dir);
+
+    // Stop drag immediately on mistake or blocked move so one slip never costs multiple lives
+    if (
+      !state ||
+      state.status !== "playing" ||
+      state.lives < livesBefore ||
+      (state.edges.size === edgesBefore && !(state.selected && state.selected[0] === nr && state.selected[1] === nc))
+    ) {
+      dragState.active = false;
+      return;
+    }
+
+    if (state.selected && state.selected[0] === nr && state.selected[1] === nc) {
+      dragState.lastR = nr;
+      dragState.lastC = nc;
+    }
+  }
+
+  function handleBoardPointerEnd(e) {
+    if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+    const wasDrag = dragState.didDragExtend;
+    const r = dragState.lastR;
+    const c = dragState.lastC;
+    dragState.active = false;
+    dragState.pointerId = null;
+
+    if (!wasDrag && state && state.status === "playing") {
+      const key = cellKey(r, c);
+      if (tapMode === "y" && !state.occupied.has(key) && !state.empty.has(key) && !state.obstacles.has(key)) {
+        markOccupied();
+      } else if (tapMode === "x" && !state.occupied.has(key) && !state.empty.has(key) && !state.obstacles.has(key)) {
+        markNotOccupied();
+      }
+    }
+  }
+
+  boardEl.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const cellEl = e.target && e.target.closest ? e.target.closest(".cell") : null;
+    if (!cellEl) return;
+    if (document.activeElement && document.activeElement.tagName === "INPUT") {
+      document.activeElement.blur();
+    }
+    e.preventDefault();
+    const r = Number(cellEl.dataset.r);
+    const c = Number(cellEl.dataset.c);
+    dragState.active = true;
+    dragState.pointerId = e.pointerId;
+    dragState.lastR = r;
+    dragState.lastC = c;
+    dragState.didDragExtend = false;
+    selectCell(r, c);
+  });
+
+  boardEl.addEventListener("contextmenu", (e) => {
+    const cellEl = e.target && e.target.closest ? e.target.closest(".cell") : null;
+    if (!cellEl) return;
+    e.preventDefault();
+    if (!state || state.status !== "playing") return;
+    selectCell(Number(cellEl.dataset.r), Number(cellEl.dataset.c));
+    markNotOccupied();
+  });
+
+  window.addEventListener("pointermove", handleBoardPointerMove, { passive: true });
+  window.addEventListener("pointerup", handleBoardPointerEnd);
+  window.addEventListener("pointercancel", handleBoardPointerEnd);
+
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => setActiveTapMode(btn.dataset.mode));
+  });
+
+  document.querySelectorAll("[data-quick]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.quick === "new") loadPuzzle();
+      if (btn.dataset.quick === "restart") restartPuzzle();
+    });
   });
 
   document.querySelectorAll(".pad-btn").forEach((btn) => {

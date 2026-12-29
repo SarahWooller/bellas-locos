@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#9bcbe8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Bella's Loco" />
   <meta
     http-equiv="Content-Security-Policy"
     content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"
@@ -78,26 +81,38 @@
           <div id="board" class="board" aria-label="Bella's Loco board"></div>
         </div>
 
+        <div class="quick-bar" aria-label="Touch and quick actions">
+          <div class="tap-mode-group" role="group" aria-label="Tap mode">
+            <button type="button" class="mode-btn active" data-mode="select" title="Tap selects cell; drag from track to extend">Drag / Select</button>
+            <button type="button" class="mode-btn mode-y" data-mode="y" title="Tap grass cells to mark as Track (Y)">Tap: Track (Y)</button>
+            <button type="button" class="mode-btn mode-x" data-mode="x" title="Tap grass cells to mark as Empty (X)">Tap: Empty (X)</button>
+          </div>
+          <div class="quick-actions-mobile">
+            <button type="button" class="action-btn btn-primary" data-quick="new">New</button>
+            <button type="button" class="action-btn" data-quick="restart">Restart</button>
+          </div>
+        </div>
+
         <div id="feedback" class="feedback" role="status" aria-live="polite">
           Loading puzzle…
         </div>
       </section>
 
       <aside class="sidebar">
-        <div class="card">
+        <div class="card card-controls">
           <h2>Controls</h2>
           <ul class="controls-list">
+            <li><kbd>Drag</kbd> Pull from a track cell to lay rails</li>
             <li><kbd>Click</kbd> or <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> Move between cells</li>
             <li><kbd>Shift</kbd> + <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> Extend track from a track cell</li>
-            <li><kbd>Y</kbd> Mark cell as <strong>occupied</strong></li>
-            <li><kbd>X</kbd> Mark cell as <strong>not occupied</strong></li>
+            <li><kbd>Y</kbd> Mark occupied · <kbd>X</kbd> or <kbd>Right-Click</kbd> Mark empty</li>
           </ul>
           <p class="rule-note">
             You start with <strong>3 lives</strong>. Wrong choices lose a life and do not appear on the board.
           </p>
         </div>
 
-        <div class="card">
+        <div class="card card-pad">
           <h2>Extend Track Pad</h2>
           <div class="pad-grid">
             <div></div>
@@ -116,7 +131,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card card-puzzle">
           <h2>Puzzle</h2>
           <div class="size-selector" role="group" aria-label="Grid size">
             <button type="button" class="size-btn active" data-size="6">6 × 6</button>
@@ -157,7 +172,7 @@
           </form>
         </div>
 
-        <div class="card">
+        <div class="card card-history">
           <div class="history-header">
             <h2>Puzzle Log</h2>
             <div class="history-tabs" role="tablist">

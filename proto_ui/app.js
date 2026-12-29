@@ -44,10 +44,20 @@
   const seedInputEl = document.getElementById("seed-input");
   const levelButtons = Array.from(document.querySelectorAll(".level-btn"));
   const sizeButtons = Array.from(document.querySelectorAll(".size-btn"));
+  const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
 
   let state = null;
   let currentLevel = 5;
   let currentSize = 6;
+  let tapMode = "select"; // "select" | "y" | "x"
+
+  const dragState = {
+    active: false,
+    pointerId: null,
+    lastR: -1,
+    lastC: -1,
+    didDragExtend: false,
+  };
 
   // ---- Synthesized Web Audio Sound Effects (zero external files) ----
   const SOUND_KEY = "bellasLoco.soundMuted.v1";
@@ -1037,9 +1047,19 @@
     return false;
   }
 
+  function updateSelectionHighlight() {
+    const prev = boardEl.querySelector(".cell.selected");
+    if (prev) prev.classList.remove("selected");
+    if (state && state.selected) {
+      const [sr, sc] = state.selected;
+      const next = boardEl.querySelector(`.cell[data-r="${sr}"][data-c="${sc}"]`);
+      if (next) next.classList.add("selected");
+    }
+  }
+
   function selectCell(r, c) {
     state.selected = [r, c];
-    renderBoard();
+    updateSelectionHighlight();
     renderSelectedInfo();
     if (state.status === "playing") {
       const key = cellKey(r, c);
@@ -1049,14 +1069,14 @@
       } else if (state.occupied.has(key)) {
         const conns = getCellConnections(r, c);
         if (conns.size < 2) {
-          setFeedback("Track cell selected — press Shift + ↑ ↓ ← → to extend the train (or arrows to move).");
+          setFeedback("Track cell selected — drag to a neighbor or press Shift + ↑ ↓ ← → to extend.");
         } else {
-          setFeedback("Track complete in this cell — use arrows or click to move to another cell.");
+          setFeedback("Track complete in this cell — tap another cell or use arrows to move.");
         }
       } else if (state.empty.has(key)) {
-        setFeedback("Marked not occupied (×). Use arrows or click to move to another cell.");
+        setFeedback("Marked not occupied (×). Tap another cell or use arrows to move.");
       } else {
-        setFeedback("Cell selected — press Y (occupied), X (not occupied), or arrows to move.");
+        setFeedback("Cell selected — press Y (occupied), X (not occupied), or use the Tap buttons below.");
       }
     }
   }
@@ -1805,12 +1825,6 @@
           btn.insertAdjacentHTML("beforeend", `<span class="cell-badge clue">★</span>`);
         }
 
-        btn.addEventListener("click", () => {
-          if (document.activeElement && document.activeElement.tagName === "INPUT") {
-            document.activeElement.blur();
-          }
-          selectCell(r, c);
-        });
         boardEl.appendChild(btn);
       }
 
@@ -1936,6 +1950,129 @@
       e.preventDefault();
       markOccupied();
     }
+  });
+
+  function setActiveTapMode(mode) {
+    tapMode = mode;
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === mode);
+    });
+    if (mode === "y") {
+      setFeedback("Tap Mode: Track (Y) — tap any grass cell to mark it occupied, or drag from track to extend.");
+    } else if (mode === "x") {
+      setFeedback("Tap Mode: Empty (X) — tap any grass cell to mark it empty, or drag from track to extend.");
+    } else {
+      setFeedback("Drag from any track cell to lay rails, or tap a cell to select it.");
+    }
+  }
+
+  function handleBoardPointerMove(e) {
+    if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+    if (!state || state.status !== "playing") {
+      dragState.active = false;
+      return;
+    }
+
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const cellEl = hit && hit.closest ? hit.closest(".cell") : null;
+    if (!cellEl) return;
+
+    const nr = Number(cellEl.dataset.r);
+    const nc = Number(cellEl.dataset.c);
+    if (nr === dragState.lastR && nc === dragState.lastC) return;
+
+    const dr = nr - dragState.lastR;
+    const dc = nc - dragState.lastC;
+    if (Math.abs(dr) + Math.abs(dc) !== 1) return;
+
+    const fromKey = cellKey(dragState.lastR, dragState.lastC);
+    if (!state.occupied.has(fromKey)) {
+      // Only extend tracks when dragging out of a cell that already has track
+      return;
+    }
+
+    const dir = dr === -1 ? "N" : dr === 1 ? "S" : dc === -1 ? "W" : "E";
+    state.selected = [dragState.lastR, dragState.lastC];
+    const livesBefore = state.lives;
+    const edgesBefore = state.edges.size;
+    dragState.didDragExtend = true;
+    extendTrack(dir);
+
+    // Stop drag immediately on mistake or blocked move so one slip never costs multiple lives
+    if (
+      !state ||
+      state.status !== "playing" ||
+      state.lives < livesBefore ||
+      (state.edges.size === edgesBefore && !(state.selected && state.selected[0] === nr && state.selected[1] === nc))
+    ) {
+      dragState.active = false;
+      return;
+    }
+
+    if (state.selected && state.selected[0] === nr && state.selected[1] === nc) {
+      dragState.lastR = nr;
+      dragState.lastC = nc;
+    }
+  }
+
+  function handleBoardPointerEnd(e) {
+    if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+    const wasDrag = dragState.didDragExtend;
+    const r = dragState.lastR;
+    const c = dragState.lastC;
+    dragState.active = false;
+    dragState.pointerId = null;
+
+    if (!wasDrag && state && state.status === "playing") {
+      const key = cellKey(r, c);
+      if (tapMode === "y" && !state.occupied.has(key) && !state.empty.has(key) && !state.obstacles.has(key)) {
+        markOccupied();
+      } else if (tapMode === "x" && !state.occupied.has(key) && !state.empty.has(key) && !state.obstacles.has(key)) {
+        markNotOccupied();
+      }
+    }
+  }
+
+  boardEl.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const cellEl = e.target && e.target.closest ? e.target.closest(".cell") : null;
+    if (!cellEl) return;
+    if (document.activeElement && document.activeElement.tagName === "INPUT") {
+      document.activeElement.blur();
+    }
+    e.preventDefault();
+    const r = Number(cellEl.dataset.r);
+    const c = Number(cellEl.dataset.c);
+    dragState.active = true;
+    dragState.pointerId = e.pointerId;
+    dragState.lastR = r;
+    dragState.lastC = c;
+    dragState.didDragExtend = false;
+    selectCell(r, c);
+  });
+
+  boardEl.addEventListener("contextmenu", (e) => {
+    const cellEl = e.target && e.target.closest ? e.target.closest(".cell") : null;
+    if (!cellEl) return;
+    e.preventDefault();
+    if (!state || state.status !== "playing") return;
+    selectCell(Number(cellEl.dataset.r), Number(cellEl.dataset.c));
+    markNotOccupied();
+  });
+
+  window.addEventListener("pointermove", handleBoardPointerMove, { passive: true });
+  window.addEventListener("pointerup", handleBoardPointerEnd);
+  window.addEventListener("pointercancel", handleBoardPointerEnd);
+
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => setActiveTapMode(btn.dataset.mode));
+  });
+
+  document.querySelectorAll("[data-quick]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.quick === "new") loadPuzzle();
+      if (btn.dataset.quick === "restart") restartPuzzle();
+    });
   });
 
   document.querySelectorAll(".pad-btn").forEach((btn) => {

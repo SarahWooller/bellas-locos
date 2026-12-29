@@ -30,6 +30,11 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  touch-action: manipulation;
 }
 
 body {
@@ -435,6 +440,65 @@ body {
   user-select: none;
   -webkit-user-select: none;
   position: relative;
+  touch-action: none;
+}
+
+.quick-bar {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tap-mode-group {
+  flex: 1;
+  min-width: 240px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.mode-btn {
+  padding: 9px 6px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(72, 52, 26, 0.06);
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+}
+
+.mode-btn:hover {
+  background: #f5eedf;
+}
+
+.mode-btn.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+.mode-btn.mode-y.active {
+  background: var(--start);
+  border-color: var(--start);
+  color: #ffffff;
+}
+
+.mode-btn.mode-x.active {
+  background: #5b7345;
+  border-color: #5b7345;
+  color: #ffffff;
+}
+
+.quick-actions-mobile {
+  display: none;
+  gap: 6px;
 }
 
 .board.size-8 {
@@ -1142,4 +1206,195 @@ kbd {
   25% { transform: translateX(-4px); }
   50% { transform: translateX(4px); }
   75% { transform: translateX(-2px); }
+}
+
+/* ---- Phone & Tablet Responsive Layout ---- */
+@media (max-width: 820px) {
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Put Puzzle settings & Log right below the board on mobile, Controls at the bottom */
+  .card-puzzle { order: 1; }
+  .card-pad { order: 2; }
+  .card-history { order: 3; }
+  .card-controls { order: 4; }
+
+  .quick-actions-mobile {
+    display: flex;
+  }
+}
+
+@media (max-width: 600px) {
+  .app {
+    padding: 10px 8px 28px;
+  }
+
+  .topbar {
+    padding: 10px 12px;
+    gap: 10px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-crest svg {
+    width: 34px;
+    height: 34px;
+  }
+
+  .brand h1 {
+    font-size: 1.38rem;
+  }
+
+  .subtitle {
+    font-size: 0.68rem;
+  }
+
+  .hud {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px 10px;
+    padding-top: 8px;
+    border-top: 1px dashed #e5d7be;
+  }
+
+  .lives-panel,
+  .stat-panel {
+    align-items: flex-start;
+  }
+
+  .heart-svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .hud-value {
+    font-size: 0.9rem;
+  }
+
+  .code-pill {
+    font-size: 0.78rem;
+    padding: 3px 6px;
+  }
+
+  .board-section {
+    gap: 10px;
+  }
+
+  .board-frame {
+    padding: 10px 10px 12px 8px;
+    border-radius: 16px;
+    border-width: 2.5px;
+    overflow-x: visible;
+  }
+
+  .rivet {
+    width: 7px;
+    height: 7px;
+  }
+
+  .rivet.tl { top: 5px; left: 5px; }
+  .rivet.tr { top: 5px; right: 5px; }
+  .rivet.bl { bottom: 5px; left: 5px; }
+  .rivet.br { bottom: 5px; right: 5px; }
+
+  /* Guarantee 6x6 and 8x8 fit full-width on any phone with zero horizontal scroll */
+  .board {
+    --header-size: 26px;
+    --apron-size: 20px;
+    --cell-size: min(56px, calc((100vw - 108px) / 6));
+  }
+
+  .board.size-8 {
+    --header-size: 22px;
+    --apron-size: 17px;
+    --cell-size: min(44px, calc((100vw - 98px) / 8));
+  }
+
+  .count-header {
+    font-size: 0.9rem;
+    margin: 1.5px;
+    border-radius: 7px;
+  }
+
+  .board.size-8 .count-header {
+    font-size: 0.78rem;
+    margin: 1px;
+  }
+
+  .station-tag {
+    width: 19px;
+    height: 19px;
+    font-size: 0.66rem;
+    border-width: 1.5px;
+  }
+
+  .board.size-8 .station-tag {
+    width: 16px;
+    height: 16px;
+    font-size: 0.58rem;
+  }
+
+  .cell-badge {
+    font-size: 0.52rem;
+    padding: 1px 3px;
+    top: 2px;
+    left: 2px;
+  }
+
+  .quick-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tap-mode-group {
+    min-width: 0;
+  }
+
+  .mode-btn {
+    padding: 10px 4px;
+    font-size: 0.78rem;
+  }
+
+  .quick-actions-mobile {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .feedback {
+    font-size: 0.84rem;
+    padding: 8px 10px;
+    min-height: 2.2em;
+  }
+
+  .level-btn {
+    padding: 10px 0;
+    font-size: 0.88rem;
+  }
+
+  .pad-btn {
+    height: 46px;
+    font-size: 1.15rem;
+  }
+
+  .action-btn {
+    padding: 11px 12px;
+    font-size: 0.9rem;
+  }
+
+  /* 16px prevents iOS Safari from auto-zooming on input focus */
+  .seed-form input {
+    font-size: 16px;
+    padding: 9px 10px;
+  }
+
+  .victory-stage {
+    height: 78px;
+  }
 }
