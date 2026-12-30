@@ -578,6 +578,9 @@ class _LogicState:
                     progress += int(res)
                     break
 
+        if progress > 0:
+            return progress
+
         for comp in comps:
             has_s = self.start in comp
             has_e = self.end in comp
@@ -599,6 +602,8 @@ class _LogicState:
                     if res is None:
                         return -1
                     progress += int(res)
+                if progress > 0:
+                    return progress
 
         return progress
 

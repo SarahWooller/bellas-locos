@@ -31,6 +31,7 @@
   const levelSelectEl = document.getElementById("level-select");
   const seedDisplayEl = document.getElementById("seed-display");
   const bookmarkBtnEl = document.getElementById("btn-bookmark");
+  const timerBtnEl = document.getElementById("btn-timer");
   const rulesBtnEl = document.getElementById("btn-rules");
   const rulesModalEl = document.getElementById("rules-modal");
   const rulesCloseBtnEl = document.getElementById("btn-rules-close");
@@ -57,6 +58,108 @@
     if (savedMode === "free" || savedMode === "lives") playMode = savedMode;
   } catch (_) {}
   let tapMode = "select"; // "select" | "y" | "x"
+
+  // ---- Optional Egg-Timer (OFF / dimmed by default) ----
+  const timerState = {
+    enabled: false,
+    running: false,
+    elapsedMs: 0,
+    startedAt: 0,
+    intervalId: null,
+  };
+
+  function formatDuration(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad2 = (v) => String(v).padStart(2, "0");
+    return hrs > 0 ? `${hrs}:${pad2(mins)}:${pad2(secs)}` : `${mins}:${pad2(secs)}`;
+  }
+
+  function getTimerElapsedMs() {
+    if (!timerState.enabled) return 0;
+    return timerState.running
+      ? timerState.elapsedMs + (performance.now() - timerState.startedAt)
+      : timerState.elapsedMs;
+  }
+
+  function eggTimerSvg() {
+    return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="6" y1="2.5" x2="18" y2="2.5"/>
+      <line x1="6" y1="21.5" x2="18" y2="21.5"/>
+      <path d="M7.5 2.5v3.2c0 2.3 2 4.3 4.5 6.3 2.5-2 4.5-4 4.5-6.3V2.5"/>
+      <path d="M7.5 21.5v-3.2c0-2.3 2-4.3 4.5-6.3 2.5 2 4.5 4 4.5 6.3v3.2"/>
+      <path d="M9.8 18.8h4.4L12 15.8z" fill="currentColor" stroke="none"/>
+    </svg>`;
+  }
+
+  function renderTimerButton() {
+    if (!timerBtnEl) return;
+    if (!timerState.enabled) {
+      timerBtnEl.innerHTML = eggTimerSvg();
+      timerBtnEl.className = "timer-btn";
+      timerBtnEl.setAttribute("aria-pressed", "false");
+      timerBtnEl.title = "Click to start timer";
+      return;
+    }
+    const text = formatDuration(getTimerElapsedMs());
+    const finished = Boolean(state && state.status === "won");
+    timerBtnEl.innerHTML = `${eggTimerSvg()}<span>${text}</span>`;
+    timerBtnEl.className = "timer-btn active" + (finished ? " finished" : "");
+    timerBtnEl.setAttribute("aria-pressed", "true");
+    timerBtnEl.title = finished ? `Solved in ${text} (click to hide timer)` : "Click to stop and hide timer";
+  }
+
+  function pauseTimer() {
+    if (timerState.running) {
+      timerState.elapsedMs += performance.now() - timerState.startedAt;
+      timerState.running = false;
+    }
+    if (timerState.intervalId !== null) {
+      clearInterval(timerState.intervalId);
+      timerState.intervalId = null;
+    }
+    renderTimerButton();
+  }
+
+  function resumeTimer() {
+    if (!timerState.enabled || timerState.running) return;
+    if (state && state.status !== "playing") return;
+    timerState.running = true;
+    timerState.startedAt = performance.now();
+    if (timerState.intervalId === null) {
+      timerState.intervalId = setInterval(renderTimerButton, 250);
+    }
+    renderTimerButton();
+  }
+
+  function resetTimerForPuzzle() {
+    pauseTimer();
+    timerState.elapsedMs = 0;
+    if (timerState.enabled) {
+      resumeTimer();
+    } else {
+      renderTimerButton();
+    }
+  }
+
+  function toggleTimer() {
+    if (timerState.enabled) {
+      pauseTimer();
+      timerState.enabled = false;
+      timerState.elapsedMs = 0;
+      renderTimerButton();
+    } else {
+      timerState.enabled = true;
+      timerState.elapsedMs = 0;
+      if (state && state.status === "playing" && !isRulesOpen()) {
+        resumeTimer();
+      } else {
+        renderTimerButton();
+      }
+    }
+  }
 
   const dragState = {
     active: false,
@@ -360,6 +463,10 @@
     }
     if (!Number.isInteger(seed) || seed < 0) return null;
     const water = raw.water === "pond" || raw.water === "river" ? raw.water : null;
+    const bestTime =
+      typeof raw.bestTime === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(raw.bestTime)
+        ? raw.bestTime
+        : null;
     return {
       code: formatPuzzleCode(size, level, seed),
       size,
@@ -368,6 +475,7 @@
       seed,
       water,
       solved: Boolean(raw.solved),
+      bestTime,
     };
   }
 
@@ -452,6 +560,7 @@
       seed: puzzle.seed,
       water: puzzle.water_kind || null,
       solved: Boolean(existingRecent?.solved || existingSaved?.solved),
+      bestTime: existingRecent?.bestTime || existingSaved?.bestTime || null,
     };
 
     logStore.recent = [entry, ...logStore.recent.filter((x) => x.code !== code)].slice(0, MAX_RECENT);
@@ -469,11 +578,13 @@
     updateNavButtons();
   }
 
-  function markCurrentPuzzleSolved() {
+  function markCurrentPuzzleSolved(timeStr = null) {
     const code = currentPuzzleCode();
     if (!code) return;
-    logStore.recent = logStore.recent.map((x) => (x.code === code ? { ...x, solved: true } : x));
-    logStore.saved = logStore.saved.map((x) => (x.code === code ? { ...x, solved: true } : x));
+    const apply = (x) =>
+      x.code === code ? { ...x, solved: true, bestTime: timeStr || x.bestTime || null } : x;
+    logStore.recent = logStore.recent.map(apply);
+    logStore.saved = logStore.saved.map(apply);
     saveLogStore();
     renderHistory();
   }
@@ -545,8 +656,8 @@
       if (item.solved) {
         const solvedSpan = document.createElement("span");
         solvedSpan.className = "history-solved";
-        solvedSpan.title = "Solved";
-        solvedSpan.textContent = "✓";
+        solvedSpan.title = item.bestTime ? `Solved in ${item.bestTime}` : "Solved";
+        solvedSpan.textContent = item.bestTime ? `✓ ${item.bestTime}` : "✓";
         codeSpan.appendChild(solvedSpan);
       }
 
@@ -1052,6 +1163,7 @@
 
     if (state.lives === 0) {
       state.status = "lost";
+      pauseTimer();
       SFX.outOfSteam();
       setFeedback(`${message} No lives left.`, "error");
       renderBanner();
@@ -1106,12 +1218,15 @@
 
     if (solved) {
       state.status = "won";
-      markCurrentPuzzleSolved();
+      const timeStr = timerState.enabled ? formatDuration(getTimerElapsedMs()) : null;
+      pauseTimer();
+      markCurrentPuzzleSolved(timeStr);
+      const timeSuffix = timeStr ? ` in ${timeStr}` : "";
       if (isFreePlay()) {
-        setFeedback("Track complete in Free Play! Watch Bella's Loco roll!", "ok");
+        setFeedback(`Track complete${timeSuffix} in Free Play! Watch Bella's Loco roll!`, "ok");
       } else {
         const unit = state.lives === 1 ? "life" : "lives";
-        setFeedback(`Track complete with ${state.lives} ${unit} remaining!`, "ok");
+        setFeedback(`Track complete${timeSuffix} with ${state.lives} ${unit} remaining!`, "ok");
       }
       renderBanner();
       runVictoryTrain();
@@ -1413,6 +1528,7 @@
       }
     }
     state.status = "revealed";
+    pauseTimer();
     renderAll();
     syncLocomotive({ reset: true });
     setFeedback("Solution revealed. Start a New Puzzle or Restart to try again.");
@@ -1423,6 +1539,7 @@
     state = buildInitialState(state.puzzle);
     renderAll();
     syncLocomotive({ reset: true });
+    resetTimerForPuzzle();
     setFeedback("Puzzle restarted. Click or use arrows to move; Shift + arrows extend from track cells; Y = occupied, X = empty.");
   }
 
@@ -1743,23 +1860,19 @@
 
   function renderHud() {
     livesEl.innerHTML = "";
-    if (isFreePlay()) {
-      livesEl.setAttribute("aria-label", "Free Play mode — no lives lost");
-      livesEl.title = "Free Play — no lives lost";
-      const pill = document.createElement("span");
-      pill.className = "free-play-badge";
-      pill.textContent = "∞ Free Play";
-      livesEl.appendChild(pill);
-    } else {
-      livesEl.setAttribute("aria-label", `${state.lives} of ${MAX_LIVES} lives remaining`);
-      livesEl.title = `${state.lives} of ${MAX_LIVES} lives remaining`;
-      for (let i = 0; i < MAX_LIVES; i++) {
-        const isFull = i < state.lives;
-        const span = document.createElement("span");
-        span.className = "heart " + (isFull ? "full" : "lost");
-        span.innerHTML = heartSvg(isFull);
-        livesEl.appendChild(span);
-      }
+    const heartsToFill = isFreePlay() ? MAX_LIVES : state.lives;
+    livesEl.setAttribute(
+      "aria-label",
+      isFreePlay()
+        ? "Switch to 3 Lives mode"
+        : `${state.lives} of ${MAX_LIVES} lives remaining`
+    );
+    for (let i = 0; i < MAX_LIVES; i++) {
+      const isFull = i < heartsToFill;
+      const span = document.createElement("span");
+      span.className = "heart " + (isFull ? "full" : "lost");
+      span.innerHTML = heartSvg(isFull);
+      livesEl.appendChild(span);
     }
 
     const lvl = state.puzzle.level || currentLevel;
@@ -2071,6 +2184,7 @@
         recordPuzzleInHistory(data, { pushPrevFrom: prevCode });
         renderAll();
         syncLocomotive({ reset: true });
+        resetTimerForPuzzle();
         setFeedback("Drag from any track cell to lay rails, or switch Tap mode below.");
       } catch (err) {
         setFeedback(err?.message || "Failed to generate puzzle.", "error");
@@ -2098,6 +2212,7 @@
       recordPuzzleInHistory(data, { pushPrevFrom: prevCode });
       renderAll();
       syncLocomotive({ reset: true });
+      resetTimerForPuzzle();
       setFeedback("Drag from any track cell to lay rails, or switch Tap mode below.");
     } catch (err) {
       setFeedback("Could not connect to proto_server.py.", "error");
@@ -2112,6 +2227,7 @@
 
   function openRulesModal() {
     if (!rulesModalEl) return;
+    if (timerState.running) pauseTimer();
     rulesModalEl.classList.remove("hidden");
     if (rulesOkBtnEl) rulesOkBtnEl.focus();
   }
@@ -2119,6 +2235,7 @@
   function closeRulesModal() {
     if (!rulesModalEl) return;
     rulesModalEl.classList.add("hidden");
+    if (timerState.enabled && state && state.status === "playing") resumeTimer();
     if (rulesBtnEl) rulesBtnEl.focus();
   }
 
@@ -2328,6 +2445,9 @@
     });
   }
 
+  if (timerBtnEl) {
+    timerBtnEl.addEventListener("click", toggleTimer);
+  }
   if (rulesBtnEl) {
     rulesBtnEl.addEventListener("click", openRulesModal);
   }
@@ -2443,6 +2563,7 @@
   // Boot: restore puzzle from URL hash (#8-L5-42) if provided, else generate fresh
   setActivePlayMode(playMode, { restart: false });
   updateSoundButton();
+  renderTimerButton();
   renderHistory();
   updateNavButtons();
   const initialFromHash = parsePuzzleCode(window.location.hash);

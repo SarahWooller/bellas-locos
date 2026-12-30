@@ -641,6 +641,8 @@
         }
       }
 
+      if (progress > 0) return progress;
+
       for (let cid = 0; cid < comps.length; cid++) {
         const comp = comps[cid];
         if (comp.hasS && comp.hasE) continue;
@@ -663,6 +665,7 @@
             if (res < 0) return -1;
             progress += res;
           }
+          if (progress > 0) return progress;
         }
       }
 
