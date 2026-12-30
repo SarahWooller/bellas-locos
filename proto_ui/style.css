@@ -43,7 +43,7 @@ body {
   color: var(--ink);
   min-height: 100vh;
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .sky-clouds {
@@ -199,6 +199,46 @@ body {
   font-weight: 600;
   color: var(--brass-dark);
   letter-spacing: 0.04em;
+}
+
+.scenic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1.5px solid #9ec28e;
+  background: #f2f8ea;
+  color: #295a38;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.scenic-btn:hover {
+  background: #e4f2d8;
+  border-color: #6ca667;
+}
+
+.scenic-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.scenic-btn.active {
+  background: linear-gradient(145deg, #258052 0%, #1a6643 100%);
+  border-color: #165638;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(22, 86, 56, 0.28);
+}
+
+.scenic-btn.active:hover {
+  background: linear-gradient(145deg, #207348 0%, #165a3a 100%);
 }
 
 .hud {
@@ -433,7 +473,16 @@ body {
   border-top: 1px dashed #e2d3b8;
 }
 
-.size-selector,
+.size-selector {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: #f2eadb;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid #dcd0ba;
+}
+
 .play-mode-selector {
   display: inline-grid;
   grid-template-columns: 1fr 1fr;
@@ -702,7 +751,7 @@ body {
   user-select: none;
   -webkit-user-select: none;
   position: relative;
-  touch-action: none;
+  touch-action: pinch-zoom;
 }
 
 .board.size-8 {
@@ -719,6 +768,32 @@ body {
   width: 21px;
   height: 21px;
   font-size: 0.7rem;
+}
+
+.board.size-10 {
+  --cell-size: clamp(32px, 4.7vw, 48px);
+  --apron-size: clamp(20px, 2.5vw, 26px);
+  --header-size: clamp(24px, 3.1vw, 32px);
+}
+
+.board.size-10 .count-header {
+  font-size: 0.84rem;
+  margin: 2px;
+  border-radius: 7px;
+}
+
+.board.size-10 .station-tag {
+  width: 18px;
+  height: 18px;
+  font-size: 0.62rem;
+  border-width: 1.5px;
+}
+
+.board.size-10 .cell-badge {
+  font-size: 0.54rem;
+  padding: 1px 3px;
+  top: 2px;
+  left: 2px;
 }
 
 .loco-overlay {
@@ -853,6 +928,21 @@ body {
 .cell.is-empty { background: var(--cell-empty); }
 .cell.is-water { background: #c7e09d; }
 .cell.is-water:hover { background: #d0e8a8; }
+.cell.is-scenery { background: #c9e29e; }
+.cell.is-scenery.alt-grass { background: #c0db93; }
+.cell.is-scenery:hover { background: #d4eba9; }
+
+.chimney-puff {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chimneyDrift 3.6s ease-out infinite;
+}
+
+@keyframes chimneyDrift {
+  0% { opacity: 0.25; transform: translate(0, 0) scale(0.75); }
+  45% { opacity: 0.72; transform: translate(3px, -5px) scale(1.05); }
+  100% { opacity: 0; transform: translate(7px, -11px) scale(1.35); }
+}
 
 .water-ripple {
   animation: waterShimmer 3.2s ease-in-out infinite;
@@ -1334,44 +1424,56 @@ body {
 /* ---- Phone & Tablet Responsive Layout ---- */
 @media (max-width: 600px) {
   .app {
-    padding: 6px 8px 24px;
+    padding: 5px 6px 22px;
   }
 
   .topbar {
-    padding: 8px 10px;
-    gap: 6px;
-    margin-bottom: 8px;
+    padding: 7px 8px;
+    gap: 5px;
+    margin-bottom: 7px;
     border-radius: 14px;
   }
 
   .topbar-row {
-    gap: 6px;
+    gap: 5px;
   }
 
   .brand-group {
     width: 100%;
     justify-content: space-between;
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: 4px;
   }
 
   .brand {
-    gap: 7px;
+    gap: 4px;
     min-width: 0;
   }
 
   .brand-crest svg {
-    width: 30px;
-    height: 30px;
+    width: 24px;
+    height: 24px;
   }
 
   .brand h1 {
-    font-size: 1.2rem;
+    font-size: 1rem;
     white-space: nowrap;
   }
 
   .subtitle {
     display: none;
+  }
+
+  .scenic-btn {
+    padding: 4px 6px;
+    font-size: 0.7rem;
+    gap: 3px;
+    border-radius: 8px;
+  }
+
+  .scenic-btn svg {
+    width: 12px;
+    height: 12px;
   }
 
   .diff-picker {
@@ -1380,9 +1482,9 @@ body {
   }
 
   .level-select {
-    font-size: 0.78rem;
-    padding: 5px 7px;
-    max-width: 148px;
+    font-size: 0.72rem;
+    padding: 4px 4px;
+    max-width: 108px;
   }
 
   .hud {
@@ -1444,12 +1546,12 @@ body {
 
   .size-btn,
   .play-mode-btn {
-    padding: 5px 8px;
-    font-size: 0.76rem;
+    padding: 4px 6px;
+    font-size: 0.72rem;
   }
 
   .play-mode-lives {
-    padding: 4px 7px;
+    padding: 3px 6px;
   }
 
   .topbar-actions {
@@ -1470,32 +1572,38 @@ body {
   }
 
   .board-frame {
-    padding: 8px 8px 10px 6px;
-    border-radius: 15px;
-    border-width: 2.5px;
+    padding: 5px 5px 6px 4px;
+    border-radius: 14px;
+    border-width: 2px;
     overflow-x: visible;
   }
 
   .rivet {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
   }
 
-  .rivet.tl { top: 4px; left: 4px; }
-  .rivet.tr { top: 4px; right: 4px; }
-  .rivet.bl { bottom: 4px; left: 4px; }
-  .rivet.br { bottom: 4px; right: 4px; }
+  .rivet.tl { top: 3px; left: 3px; }
+  .rivet.tr { top: 3px; right: 3px; }
+  .rivet.bl { bottom: 3px; left: 3px; }
+  .rivet.br { bottom: 3px; right: 3px; }
 
   .board {
-    --header-size: 24px;
-    --apron-size: 18px;
-    --cell-size: min(50px, calc((100vw - 100px) / 6));
+    --header-size: 23px;
+    --apron-size: 17px;
+    --cell-size: min(48px, calc((100vw - 88px) / 6));
   }
 
   .board.size-8 {
-    --header-size: 21px;
-    --apron-size: 16px;
-    --cell-size: min(40px, calc((100vw - 92px) / 8));
+    --header-size: 20px;
+    --apron-size: 14px;
+    --cell-size: min(38px, calc((100vw - 78px) / 8));
+  }
+
+  .board.size-10 {
+    --header-size: 17px;
+    --apron-size: 11px;
+    --cell-size: min(30px, calc((100vw - 68px) / 10));
   }
 
   .count-header {
@@ -1505,8 +1613,14 @@ body {
   }
 
   .board.size-8 .count-header {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     margin: 1px;
+  }
+
+  .board.size-10 .count-header {
+    font-size: 0.64rem;
+    margin: 0.5px;
+    border-radius: 4px;
   }
 
   .station-tag {
@@ -1517,9 +1631,16 @@ body {
   }
 
   .board.size-8 .station-tag {
-    width: 15px;
-    height: 15px;
-    font-size: 0.56rem;
+    width: 14px;
+    height: 14px;
+    font-size: 0.54rem;
+  }
+
+  .board.size-10 .station-tag {
+    width: 12px;
+    height: 12px;
+    font-size: 0.48rem;
+    border-width: 1px;
   }
 
   .cell-badge {

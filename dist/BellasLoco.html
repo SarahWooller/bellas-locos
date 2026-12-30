@@ -59,7 +59,7 @@ body {
   color: var(--ink);
   min-height: 100vh;
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .sky-clouds {
@@ -767,7 +767,7 @@ body {
   user-select: none;
   -webkit-user-select: none;
   position: relative;
-  touch-action: none;
+  touch-action: pinch-zoom;
 }
 
 .board.size-8 {
@@ -1440,39 +1440,39 @@ body {
 /* ---- Phone & Tablet Responsive Layout ---- */
 @media (max-width: 600px) {
   .app {
-    padding: 6px 8px 24px;
+    padding: 5px 6px 22px;
   }
 
   .topbar {
-    padding: 8px 10px;
-    gap: 6px;
-    margin-bottom: 8px;
+    padding: 7px 8px;
+    gap: 5px;
+    margin-bottom: 7px;
     border-radius: 14px;
   }
 
   .topbar-row {
-    gap: 6px;
+    gap: 5px;
   }
 
   .brand-group {
     width: 100%;
     justify-content: space-between;
     flex-wrap: nowrap;
-    gap: 5px;
+    gap: 4px;
   }
 
   .brand {
-    gap: 5px;
+    gap: 4px;
     min-width: 0;
   }
 
   .brand-crest svg {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
   }
 
   .brand h1 {
-    font-size: 1.08rem;
+    font-size: 1rem;
     white-space: nowrap;
   }
 
@@ -1481,15 +1481,15 @@ body {
   }
 
   .scenic-btn {
-    padding: 4px 7px;
-    font-size: 0.72rem;
+    padding: 4px 6px;
+    font-size: 0.7rem;
     gap: 3px;
     border-radius: 8px;
   }
 
   .scenic-btn svg {
-    width: 13px;
-    height: 13px;
+    width: 12px;
+    height: 12px;
   }
 
   .diff-picker {
@@ -1498,9 +1498,9 @@ body {
   }
 
   .level-select {
-    font-size: 0.74rem;
-    padding: 4px 5px;
-    max-width: 120px;
+    font-size: 0.72rem;
+    padding: 4px 4px;
+    max-width: 108px;
   }
 
   .hud {
@@ -1588,38 +1588,38 @@ body {
   }
 
   .board-frame {
-    padding: 8px 8px 10px 6px;
-    border-radius: 15px;
-    border-width: 2.5px;
+    padding: 5px 5px 6px 4px;
+    border-radius: 14px;
+    border-width: 2px;
     overflow-x: visible;
   }
 
   .rivet {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
   }
 
-  .rivet.tl { top: 4px; left: 4px; }
-  .rivet.tr { top: 4px; right: 4px; }
-  .rivet.bl { bottom: 4px; left: 4px; }
-  .rivet.br { bottom: 4px; right: 4px; }
+  .rivet.tl { top: 3px; left: 3px; }
+  .rivet.tr { top: 3px; right: 3px; }
+  .rivet.bl { bottom: 3px; left: 3px; }
+  .rivet.br { bottom: 3px; right: 3px; }
 
   .board {
-    --header-size: 24px;
-    --apron-size: 18px;
-    --cell-size: min(50px, calc((100vw - 100px) / 6));
+    --header-size: 23px;
+    --apron-size: 17px;
+    --cell-size: min(48px, calc((100vw - 88px) / 6));
   }
 
   .board.size-8 {
-    --header-size: 21px;
-    --apron-size: 16px;
-    --cell-size: min(40px, calc((100vw - 92px) / 8));
+    --header-size: 20px;
+    --apron-size: 14px;
+    --cell-size: min(38px, calc((100vw - 78px) / 8));
   }
 
   .board.size-10 {
-    --header-size: 19px;
-    --apron-size: 14px;
-    --cell-size: min(33px, calc((100vw - 82px) / 10));
+    --header-size: 17px;
+    --apron-size: 11px;
+    --cell-size: min(30px, calc((100vw - 68px) / 10));
   }
 
   .count-header {
@@ -1629,14 +1629,14 @@ body {
   }
 
   .board.size-8 .count-header {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     margin: 1px;
   }
 
   .board.size-10 .count-header {
-    font-size: 0.68rem;
-    margin: 1px;
-    border-radius: 5px;
+    font-size: 0.64rem;
+    margin: 0.5px;
+    border-radius: 4px;
   }
 
   .station-tag {
@@ -1647,15 +1647,16 @@ body {
   }
 
   .board.size-8 .station-tag {
-    width: 15px;
-    height: 15px;
-    font-size: 0.56rem;
+    width: 14px;
+    height: 14px;
+    font-size: 0.54rem;
   }
 
   .board.size-10 .station-tag {
-    width: 13px;
-    height: 13px;
-    font-size: 0.5rem;
+    width: 12px;
+    height: 12px;
+    font-size: 0.48rem;
+    border-width: 1px;
   }
 
   .cell-badge {
@@ -3614,6 +3615,7 @@ body {
     lastC: -1,
     didDragExtend: false,
   };
+  const activePointers = new Set();
 
   // ---- Synthesized Web Audio Sound Effects (zero external files) ----
   const SOUND_KEY = "bellasLoco.soundMuted.v1";
@@ -5785,6 +5787,70 @@ body {
     boardEl.style.setProperty("--grid-n", String(n));
     locoOverlayEl.setAttribute("viewBox", `0 0 ${n * 100} ${n * 100}`);
     boardEl.appendChild(locoOverlayEl);
+    fitBoardToViewport();
+  }
+
+  function fitBoardToViewport() {
+    if (!state || !boardEl) return;
+    const n = state.puzzle.size;
+    const vw = Math.min(window.innerWidth || 0, document.documentElement.clientWidth || window.innerWidth || 0);
+    const vh = window.innerHeight || 0;
+    if (!vw) return;
+
+    // On desktop/wide screens (> 820px), clear inline overrides so CSS clamps govern naturally
+    if (vw > 820) {
+      boardEl.style.removeProperty("--cell-size");
+      boardEl.style.removeProperty("--header-size");
+      boardEl.style.removeProperty("--apron-size");
+      return;
+    }
+
+    const compact = vw <= 600;
+    const headerSize = compact ? (n >= 10 ? 17 : n >= 8 ? 20 : 23) : n >= 10 ? 24 : n >= 8 ? 28 : 34;
+    const apronSize = compact ? (n >= 10 ? 11 : n >= 8 ? 14 : 17) : n >= 10 ? 20 : n >= 8 ? 24 : 28;
+    const maxCell = compact ? (n >= 10 ? 32 : n >= 8 ? 40 : 50) : n >= 10 ? 48 : n >= 8 ? 58 : 74;
+
+    const appEl = document.querySelector(".app");
+    const frameEl = boardEl.closest(".board-frame");
+    const topbarEl = document.querySelector(".topbar");
+    const quickBarEl = document.querySelector(".quick-bar");
+
+    const appStyle = appEl ? getComputedStyle(appEl) : null;
+    const frameStyle = frameEl ? getComputedStyle(frameEl) : null;
+    const appPadX = appStyle ? parseFloat(appStyle.paddingLeft) + parseFloat(appStyle.paddingRight) : 12;
+    const frameExtraX = frameStyle
+      ? parseFloat(frameStyle.paddingLeft) +
+        parseFloat(frameStyle.paddingRight) +
+        parseFloat(frameStyle.borderLeftWidth) +
+        parseFloat(frameStyle.borderRightWidth)
+      : 14;
+    const frameExtraY = frameStyle
+      ? parseFloat(frameStyle.paddingTop) +
+        parseFloat(frameStyle.paddingBottom) +
+        parseFloat(frameStyle.borderTopWidth) +
+        parseFloat(frameStyle.borderBottomWidth)
+      : 16;
+
+    const availW = Math.max(180, vw - appPadX - frameExtraX - 4);
+    const maxCellW = Math.floor((availW - headerSize - 2 * apronSize) / n);
+
+    let cellSize = Math.min(maxCell, maxCellW);
+
+    // On phones, also ensure the board + Tap Mode bar fit vertically without clipping
+    if (compact && vh > 360) {
+      const topH = topbarEl ? topbarEl.getBoundingClientRect().height : 120;
+      const quickH = quickBarEl ? quickBarEl.getBoundingClientRect().height : 40;
+      const availH = vh - topH - quickH - frameExtraY - 34;
+      if (availH > 180) {
+        const maxCellH = Math.floor((availH - headerSize - 2 * apronSize) / n);
+        cellSize = Math.min(cellSize, maxCellH);
+      }
+    }
+
+    cellSize = Math.max(18, cellSize);
+    boardEl.style.setProperty("--header-size", `${headerSize}px`);
+    boardEl.style.setProperty("--apron-size", `${apronSize}px`);
+    boardEl.style.setProperty("--cell-size", `${cellSize}px`);
   }
 
   function renderAll() {
@@ -5985,6 +6051,11 @@ body {
   }
 
   function handleBoardPointerMove(e) {
+    if (activePointers.size > 1) {
+      dragState.active = false;
+      dragState.pointerId = null;
+      return;
+    }
     if (!dragState.active || e.pointerId !== dragState.pointerId) return;
     if (!state || state.status !== "playing") {
       dragState.active = false;
@@ -6034,6 +6105,7 @@ body {
   }
 
   function handleBoardPointerEnd(e) {
+    activePointers.delete(e.pointerId);
     if (!dragState.active || e.pointerId !== dragState.pointerId) return;
     const wasDrag = dragState.didDragExtend;
     const r = dragState.lastR;
@@ -6060,6 +6132,13 @@ body {
 
   boardEl.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    activePointers.add(e.pointerId);
+    // Two or more fingers = user is pinching to zoom; cancel drag and let browser handle it
+    if (activePointers.size > 1) {
+      dragState.active = false;
+      dragState.pointerId = null;
+      return;
+    }
     if (e.pointerType === "touch" && !isTouchUI) {
       isTouchUI = true;
       applyDeviceLabels();
@@ -6075,7 +6154,9 @@ body {
     if (active && active !== document.body && typeof active.blur === "function") {
       active.blur();
     }
-    e.preventDefault();
+    if (e.pointerType !== "touch") {
+      e.preventDefault();
+    }
     const r = Number(cellEl.dataset.r);
     const c = Number(cellEl.dataset.c);
     dragState.active = true;
@@ -6085,6 +6166,20 @@ body {
     dragState.didDragExtend = false;
     selectCell(r, c);
   });
+
+  boardEl.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches && e.touches.length > 1) {
+        dragState.active = false;
+        dragState.pointerId = null;
+      }
+    },
+    { passive: true }
+  );
+
+  window.addEventListener("resize", fitBoardToViewport, { passive: true });
+  window.addEventListener("orientationchange", () => setTimeout(fitBoardToViewport, 80), { passive: true });
 
   boardEl.addEventListener("contextmenu", (e) => {
     const cellEl = e.target && e.target.closest ? e.target.closest(".cell") : null;
