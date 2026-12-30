@@ -169,6 +169,13 @@ body {
   gap: 12px;
 }
 
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -1339,87 +1346,122 @@ body {
 /* ---- Phone & Tablet Responsive Layout ---- */
 @media (max-width: 600px) {
   .app {
-    padding: 10px 8px 28px;
+    padding: 6px 8px 24px;
   }
 
   .topbar {
-    padding: 10px 11px;
-    gap: 9px;
-    margin-bottom: 12px;
+    padding: 8px 10px;
+    gap: 6px;
+    margin-bottom: 8px;
     border-radius: 14px;
   }
 
   .topbar-row {
+    gap: 6px;
+  }
+
+  .brand-group {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: nowrap;
     gap: 8px;
   }
 
   .brand {
-    gap: 8px;
+    gap: 7px;
+    min-width: 0;
   }
 
   .brand-crest svg {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
   }
 
   .brand h1 {
-    font-size: 1.35rem;
+    font-size: 1.2rem;
+    white-space: nowrap;
   }
 
   .subtitle {
-    font-size: 0.66rem;
+    display: none;
+  }
+
+  .diff-picker {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .level-select {
+    font-size: 0.78rem;
+    padding: 5px 7px;
+    max-width: 148px;
   }
 
   .hud {
     width: 100%;
     justify-content: space-between;
-    gap: 8px;
-    padding-top: 7px;
+    gap: 6px;
+    padding-top: 6px;
     border-top: 1px dashed #e5d7be;
   }
 
   .stat-panel {
-    align-items: flex-start;
+    align-items: center;
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .hud-label {
+    display: none;
   }
 
   .heart-svg {
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
   }
 
   .code-pill {
-    font-size: 0.78rem;
-    padding: 3px 7px;
+    font-size: 0.75rem;
+    padding: 3px 6px;
+  }
+
+  .star-btn {
+    width: 25px;
+    height: 25px;
+    font-size: 0.88rem;
+  }
+
+  .hud-buttons {
+    gap: 5px;
   }
 
   .install-btn,
   .timer-btn,
   .rules-btn,
   .sound-btn {
-    padding: 5px 8px;
-    font-size: 0.76rem;
+    padding: 4px 7px;
+    font-size: 0.74rem;
+    border-radius: 8px;
+  }
+
+  /* Hide word "Sound"/"Muted" on narrow phones; clear SVG icon with on/off styling stays crisp */
+  .sound-btn span {
+    display: none;
   }
 
   .topbar-controls {
-    gap: 7px;
-    padding-top: 8px;
+    gap: 6px;
+    padding-top: 6px;
   }
 
   .size-btn,
   .play-mode-btn {
-    padding: 6px 9px;
-    font-size: 0.78rem;
+    padding: 5px 8px;
+    font-size: 0.76rem;
   }
 
-  .level-select {
-    flex: 1;
-    font-size: 0.82rem;
-    padding: 7px 8px;
-  }
-
-  .diff-picker {
-    flex: 1;
-    min-width: 130px;
+  .play-mode-lives {
+    padding: 4px 7px;
   }
 
   .topbar-actions {
@@ -1427,82 +1469,87 @@ body {
     margin-left: 0;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 7px;
+    gap: 6px;
+  }
+
+  .topbar-actions .action-btn {
+    padding: 6px 10px;
+    font-size: 0.8rem;
   }
 
   .board-section {
-    gap: 9px;
+    gap: 7px;
   }
 
   .board-frame {
-    padding: 10px 10px 12px 8px;
-    border-radius: 16px;
+    padding: 8px 8px 10px 6px;
+    border-radius: 15px;
     border-width: 2.5px;
     overflow-x: visible;
   }
 
   .rivet {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
   }
 
-  .rivet.tl { top: 5px; left: 5px; }
-  .rivet.tr { top: 5px; right: 5px; }
-  .rivet.bl { bottom: 5px; left: 5px; }
-  .rivet.br { bottom: 5px; right: 5px; }
+  .rivet.tl { top: 4px; left: 4px; }
+  .rivet.tr { top: 4px; right: 4px; }
+  .rivet.bl { bottom: 4px; left: 4px; }
+  .rivet.br { bottom: 4px; right: 4px; }
 
   .board {
-    --header-size: 26px;
-    --apron-size: 20px;
-    --cell-size: min(56px, calc((100vw - 108px) / 6));
+    --header-size: 24px;
+    --apron-size: 18px;
+    --cell-size: min(50px, calc((100vw - 100px) / 6));
   }
 
   .board.size-8 {
-    --header-size: 22px;
-    --apron-size: 17px;
-    --cell-size: min(44px, calc((100vw - 98px) / 8));
+    --header-size: 21px;
+    --apron-size: 16px;
+    --cell-size: min(40px, calc((100vw - 92px) / 8));
   }
 
   .count-header {
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     margin: 1.5px;
-    border-radius: 7px;
+    border-radius: 6px;
   }
 
   .board.size-8 .count-header {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     margin: 1px;
   }
 
   .station-tag {
-    width: 19px;
-    height: 19px;
-    font-size: 0.66rem;
+    width: 18px;
+    height: 18px;
+    font-size: 0.64rem;
     border-width: 1.5px;
   }
 
   .board.size-8 .station-tag {
-    width: 16px;
-    height: 16px;
-    font-size: 0.58rem;
+    width: 15px;
+    height: 15px;
+    font-size: 0.56rem;
   }
 
   .cell-badge {
-    font-size: 0.52rem;
+    font-size: 0.5rem;
     padding: 1px 3px;
     top: 2px;
     left: 2px;
   }
 
   .mode-btn {
-    padding: 10px 4px;
-    font-size: 0.76rem;
+    padding: 8px 4px;
+    font-size: 0.75rem;
   }
 
   .feedback {
-    font-size: 0.84rem;
-    padding: 8px 10px;
-    min-height: 2.1em;
+    font-size: 0.8rem;
+    padding: 6px 9px;
+    min-height: 2em;
   }
 
   /* 16px prevents iOS Safari auto-zoom when tapping the input */
@@ -1512,7 +1559,7 @@ body {
   }
 
   .victory-stage {
-    height: 78px;
+    height: 76px;
   }
 }
 
@@ -1532,29 +1579,46 @@ body {
 
     <header class="topbar">
       <div class="topbar-row">
-        <div class="brand">
-          <div class="brand-crest" aria-hidden="true">
-            <svg viewBox="0 0 48 48" width="40" height="40">
-              <circle cx="24" cy="24" r="22" fill="#fdf6e3" stroke="#b9833a" stroke-width="2.4"/>
-              <circle cx="24" cy="24" r="18.5" fill="none" stroke="#e2c391" stroke-width="1" stroke-dasharray="3 2.5"/>
-              <circle cx="33" cy="12" r="2.6" fill="#ffffff" stroke="#b6c7d6" stroke-width="1"/>
-              <circle cx="37" cy="9" r="3.4" fill="#ffffff" stroke="#b6c7d6" stroke-width="1"/>
-              <rect x="13" y="20" width="10" height="11" rx="2" fill="#c0392b"/>
-              <rect x="12" y="18" width="12" height="2.6" rx="1.2" fill="#8e281d"/>
-              <rect x="15.5" y="22.5" width="5" height="4" rx="0.8" fill="#fef3c7"/>
-              <rect x="22" y="23" width="12" height="8" rx="2.5" fill="#1e6b52"/>
-              <rect x="29" y="16" width="3.8" height="7.5" rx="1" fill="#334155"/>
-              <rect x="28" y="15" width="5.8" height="2" rx="1" fill="#d49b3d"/>
-              <path d="M33.5 31 L37.5 31 L34 27 Z" fill="#d49b3d"/>
-              <circle cx="17.5" cy="32.5" r="3.2" fill="#334155" stroke="#d49b3d" stroke-width="1.3"/>
-              <circle cx="25.5" cy="32.5" r="3.2" fill="#334155" stroke="#d49b3d" stroke-width="1.3"/>
-              <circle cx="31.5" cy="33" r="2.5" fill="#334155" stroke="#d49b3d" stroke-width="1.2"/>
-            </svg>
+        <div class="brand-group">
+          <div class="brand">
+            <div class="brand-crest" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="40" height="40">
+                <circle cx="24" cy="24" r="22" fill="#fdf6e3" stroke="#b9833a" stroke-width="2.4"/>
+                <circle cx="24" cy="24" r="18.5" fill="none" stroke="#e2c391" stroke-width="1" stroke-dasharray="3 2.5"/>
+                <circle cx="33" cy="12" r="2.6" fill="#ffffff" stroke="#b6c7d6" stroke-width="1"/>
+                <circle cx="37" cy="9" r="3.4" fill="#ffffff" stroke="#b6c7d6" stroke-width="1"/>
+                <rect x="13" y="20" width="10" height="11" rx="2" fill="#c0392b"/>
+                <rect x="12" y="18" width="12" height="2.6" rx="1.2" fill="#8e281d"/>
+                <rect x="15.5" y="22.5" width="5" height="4" rx="0.8" fill="#fef3c7"/>
+                <rect x="22" y="23" width="12" height="8" rx="2.5" fill="#1e6b52"/>
+                <rect x="29" y="16" width="3.8" height="7.5" rx="1" fill="#334155"/>
+                <rect x="28" y="15" width="5.8" height="2" rx="1" fill="#d49b3d"/>
+                <path d="M33.5 31 L37.5 31 L34 27 Z" fill="#d49b3d"/>
+                <circle cx="17.5" cy="32.5" r="3.2" fill="#334155" stroke="#d49b3d" stroke-width="1.3"/>
+                <circle cx="25.5" cy="32.5" r="3.2" fill="#334155" stroke="#d49b3d" stroke-width="1.3"/>
+                <circle cx="31.5" cy="33" r="2.5" fill="#334155" stroke="#d49b3d" stroke-width="1.2"/>
+              </svg>
+            </div>
+            <div class="brand-text">
+              <h1>Bella's Loco</h1>
+              <span class="subtitle">Countryside Rail Puzzles</span>
+            </div>
           </div>
-          <div class="brand-text">
-            <h1>Bella's Loco</h1>
-            <span class="subtitle">Countryside Rail Puzzles</span>
-          </div>
+
+          <label class="diff-picker" aria-label="Difficulty level">
+            <select id="level-select" class="level-select">
+              <option value="1">1/10 · Starter</option>
+              <option value="2">2/10 · Very Easy</option>
+              <option value="3">3/10 · Easy</option>
+              <option value="4">4/10 · Gentle</option>
+              <option value="5" selected>5/10 · Moderate</option>
+              <option value="6">6/10 · Medium</option>
+              <option value="7">7/10 · Tricky</option>
+              <option value="8">8/10 · Hard</option>
+              <option value="9">9/10 · Very Hard</option>
+              <option value="10">10/10 · Fiendish</option>
+            </select>
+          </label>
         </div>
 
         <div class="hud">
@@ -1587,21 +1651,6 @@ body {
           </button>
           <button type="button" class="play-mode-btn" data-play-mode="free" title="No lives lost — click track or X to remove">Free Play</button>
         </div>
-
-        <label class="diff-picker" aria-label="Difficulty level">
-          <select id="level-select" class="level-select">
-            <option value="1">1/10 · Starter</option>
-            <option value="2">2/10 · Very Easy</option>
-            <option value="3">3/10 · Easy</option>
-            <option value="4">4/10 · Gentle</option>
-            <option value="5" selected>5/10 · Moderate</option>
-            <option value="6">6/10 · Medium</option>
-            <option value="7">7/10 · Tricky</option>
-            <option value="8">8/10 · Hard</option>
-            <option value="9">9/10 · Very Hard</option>
-            <option value="10">10/10 · Fiendish</option>
-          </select>
-        </label>
 
         <div class="topbar-actions">
           <button id="btn-new" type="button" class="action-btn btn-primary">New Puzzle</button>
