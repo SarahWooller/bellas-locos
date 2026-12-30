@@ -63,6 +63,44 @@
   } catch (_) {}
   let tapMode = "select"; // "select" | "y" | "x"
 
+  // Detect touch/mobile vs. laptop/desktop so tips and button tooltips match the user's device
+  let isTouchUI =
+    typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+
+  function applyDeviceLabels() {
+    const modeYBtn = document.querySelector('.mode-btn[data-mode="y"]');
+    const modeXBtn = document.querySelector('.mode-btn[data-mode="x"]');
+    const freeBtn = document.querySelector('.play-mode-btn[data-play-mode="free"]');
+
+    if (isTouchUI) {
+      if (modeYBtn) {
+        modeYBtn.textContent = "Tap: Track";
+        modeYBtn.title = "Tap grass to mark Track — tap existing pieces to remove in Free Play";
+      }
+      if (modeXBtn) {
+        modeXBtn.textContent = "Tap: Empty (×)";
+        modeXBtn.title = "Tap grass to mark Empty — tap existing pieces to remove in Free Play";
+      }
+      if (freeBtn) {
+        freeBtn.title = "No lives lost — use Tap: Track or Tap: Empty to remove pieces";
+      }
+      if (seedDisplayEl) seedDisplayEl.title = "Tap to copy puzzle code";
+    } else {
+      if (modeYBtn) {
+        modeYBtn.textContent = "Tap: Track (Y)";
+        modeYBtn.title = "Click grass to mark Track (or press Y) — removes pieces in Free Play";
+      }
+      if (modeXBtn) {
+        modeXBtn.textContent = "Tap: Empty (X)";
+        modeXBtn.title = "Click grass to mark Empty (or press X / Right-Click) — removes pieces in Free Play";
+      }
+      if (freeBtn) {
+        freeBtn.title = "No lives lost — remove track or × using Tap modes or Backspace";
+      }
+      if (seedDisplayEl) seedDisplayEl.title = "Click to copy puzzle code";
+    }
+  }
+
   // ---- Optional Egg-Timer (OFF / dimmed by default) ----
   const timerState = {
     enabled: false,
@@ -100,11 +138,12 @@
 
   function renderTimerButton() {
     if (!timerBtnEl) return;
+    const actionWord = isTouchUI ? "Tap" : "Click";
     if (!timerState.enabled) {
       timerBtnEl.innerHTML = eggTimerSvg();
       timerBtnEl.className = "timer-btn";
       timerBtnEl.setAttribute("aria-pressed", "false");
-      timerBtnEl.title = "Click to start timer";
+      timerBtnEl.title = `${actionWord} to start timer`;
       return;
     }
     const text = formatDuration(getTimerElapsedMs());
@@ -112,7 +151,9 @@
     timerBtnEl.innerHTML = `${eggTimerSvg()}<span>${text}</span>`;
     timerBtnEl.className = "timer-btn active" + (finished ? " finished" : "");
     timerBtnEl.setAttribute("aria-pressed", "true");
-    timerBtnEl.title = finished ? `Solved in ${text} (click to hide timer)` : "Click to stop and hide timer";
+    timerBtnEl.title = finished
+      ? `Solved in ${text} (${actionWord.toLowerCase()} to hide timer)`
+      : `${actionWord} to stop and hide timer`;
   }
 
   function pauseTimer() {
@@ -1239,7 +1280,9 @@
 
     if (!isFreePlay() && state.occupied.size === state.solutionCells.size) {
       setFeedback(
-        "All track cells found — drag or use Shift + arrow keys from track cells to connect the remaining segments.",
+        isTouchUI
+          ? "All track squares found — drag between track squares to connect the remaining rails."
+          : "All track squares found — drag or use Shift + Arrows to connect the remaining rails.",
         "ok"
       );
     }
@@ -1267,14 +1310,32 @@
       } else if (state.occupied.has(key)) {
         const conns = getCellConnections(r, c);
         if (conns.size < 2) {
-          setFeedback("Track cell selected — drag to a neighbor or press Shift + ↑ ↓ ← → to extend.");
+          setFeedback(
+            isTouchUI
+              ? "Track square — drag onto a neighbor to lay rails."
+              : "Track square — drag to a neighbor or press Shift + ↑ ↓ ← → to extend."
+          );
         } else {
-          setFeedback("Track complete in this cell — tap another cell or use arrows to move.");
+          setFeedback(
+            isTouchUI
+              ? "Track complete in this square."
+              : "Track complete in this square — click another square or use arrows to move."
+          );
         }
       } else if (state.empty.has(key)) {
-        setFeedback("Marked not occupied (×). Tap another cell or use arrows to move.");
+        setFeedback(
+          isFreePlay()
+            ? isTouchUI
+              ? "Marked empty (×). Use Tap: Empty or Tap: Track to remove it."
+              : "Marked empty (×). Use a Tap mode or Backspace to remove it."
+            : "Marked not occupied (×)."
+        );
       } else {
-        setFeedback("Cell selected — press Y (occupied), X (not occupied), or use the Tap buttons below.");
+        setFeedback(
+          isTouchUI
+            ? "Empty grass — choose Tap: Track or Tap: Empty below to mark it."
+            : "Empty grass — press Y (Track), X / Right-Click (Empty), or use the Tap buttons below."
+        );
       }
     }
   }
@@ -1396,17 +1457,26 @@
       renderBoard();
       renderHud();
       if (!checkVictory()) {
-        setFeedback("Marked occupied — drag from here to lay track, or click to remove.", "ok");
+        setFeedback(
+          isTouchUI
+            ? "Marked track — drag from here to lay rails, or tap again in Tap mode to remove."
+            : "Marked track — drag or use Shift + Arrows to lay rails; use Tap mode or Backspace to remove.",
+          "ok"
+        );
       }
       return;
     }
 
     if (state.occupied.has(key)) {
-      setFeedback("Cell is already occupied — use Shift + arrow keys to extend track from it.");
+      setFeedback(
+        isTouchUI
+          ? "Already marked track — drag onto a neighbor to lay rails."
+          : "Already marked track — drag or use Shift + Arrows to extend rails."
+      );
       return;
     }
     if (state.empty.has(key)) {
-      setFeedback("That cell is already marked not occupied.");
+      setFeedback("That square is already marked empty.");
       return;
     }
 
@@ -1416,10 +1486,15 @@
       renderBoard();
       renderHud();
       if (!checkVictory()) {
-        setFeedback("Marked occupied — use Shift + ↑ ↓ ← → to extend track from here.", "ok");
+        setFeedback(
+          isTouchUI
+            ? "Marked track — drag from here to lay rails."
+            : "Marked track — drag or press Shift + ↑ ↓ ← → to lay rails from here.",
+          "ok"
+        );
       }
     } else {
-      applyWrongChoice(r, c, "Wrong choice! That cell is empty.");
+      applyWrongChoice(r, c, "Wrong choice! That square is empty.");
     }
   }
 
@@ -1461,7 +1536,11 @@
     }
 
     if (!state.occupied.has(key)) {
-      setFeedback("No track in this cell — move to a track cell or press Y to mark it occupied first.");
+      setFeedback(
+        isTouchUI
+          ? "No track in this square — start dragging from a track square or mark it with Tap: Track."
+          : "No track in this square — move to a track square or press Y to mark it first."
+      );
       return;
     }
 
@@ -1473,14 +1552,18 @@
 
     const conns = getCellConnections(r, c);
     if (conns.size >= 2) {
-      setFeedback("Track in this cell is already complete.");
+      setFeedback("Track in this square is already complete.");
       return;
     }
 
     if (isFreePlay()) {
       const nextConns = getCellConnections(nr, nc);
       if (nextConns.size >= 2) {
-        setFeedback("That square already has a full track piece — click it to remove first.");
+        setFeedback(
+          isTouchUI
+            ? "That square already has a full track — switch to a Tap mode to remove it first."
+            : "That square already has a full track — switch to a Tap mode or press Backspace to remove it first."
+        );
         return;
       }
       state.empty.delete(nextKey);
@@ -1491,8 +1574,12 @@
       renderBoard();
       renderHud();
       if (!checkVictory()) {
-        // In Free Play, locomotive stays at Start until track is complete
-        setFeedback("Track placed! Switch to a Tap mode (or press Backspace) to remove pieces.", "ok");
+        setFeedback(
+          isTouchUI
+            ? "Track placed! Switch to Tap: Track or Tap: Empty to remove pieces."
+            : "Track placed! Switch to a Tap mode (or press Backspace) to remove pieces.",
+          "ok"
+        );
       }
       return;
     }
@@ -1508,7 +1595,12 @@
         syncLocomotive({ animateAdvance: true });
         const nextConns = getCellConnections(nr, nc);
         if (nextConns.size < 2) {
-          setFeedback("Track extended! Keep using Shift + arrow keys to continue.", "ok");
+          setFeedback(
+            isTouchUI
+              ? "Track extended! Keep dragging along the rails."
+              : "Track extended! Keep dragging or pressing Shift + Arrows.",
+            "ok"
+          );
         } else {
           setFeedback("Track segment connected!", "ok");
         }
@@ -1544,7 +1636,11 @@
     renderAll();
     syncLocomotive({ reset: true });
     resetTimerForPuzzle();
-    setFeedback("Puzzle restarted. Click or use arrows to move; Shift + arrows extend from track cells; Y = occupied, X = empty.");
+    setFeedback(
+      isTouchUI
+        ? "Puzzle restarted. Drag from a track square, or use Tap: Track / Tap: Empty below."
+        : "Puzzle restarted. Drag or use Shift + Arrows to lay track; Y = Track, X = Empty."
+    );
   }
 
   // ---- SVG Track Geometry (100x100 cell coordinate space) ----
@@ -2286,12 +2382,25 @@
     modeButtons.forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.mode === mode);
     });
+    const removeNote = isFreePlay() ? " (or tap existing pieces to remove)" : "";
     if (mode === "y") {
-      setFeedback("Tap Mode: Track (Y) — tap any grass cell to mark it occupied, or drag from track to extend.");
+      setFeedback(
+        isTouchUI
+          ? `Tap: Track — tap grass to mark track${removeNote}, or drag from track to lay rails.`
+          : `Tap: Track (Y) — click grass to mark track${removeNote}, or drag from track to lay rails.`
+      );
     } else if (mode === "x") {
-      setFeedback("Tap Mode: Empty (X) — tap any grass cell to mark it empty, or drag from track to extend.");
+      setFeedback(
+        isTouchUI
+          ? `Tap: Empty — tap grass to mark empty${removeNote}, or drag from track to lay rails.`
+          : `Tap: Empty (X) — click grass to mark empty${removeNote}, or drag from track to lay rails.`
+      );
     } else {
-      setFeedback("Drag from any track cell to lay rails, or tap a cell to select it.");
+      setFeedback(
+        isTouchUI
+          ? "Drag from any track square to lay rails, or tap a square to select it."
+          : "Drag from any track square (or press Shift + Arrows) to lay rails; click to select."
+      );
     }
   }
 
@@ -2371,6 +2480,15 @@
 
   boardEl.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (e.pointerType === "touch" && !isTouchUI) {
+      isTouchUI = true;
+      applyDeviceLabels();
+      renderTimerButton();
+    } else if (e.pointerType === "mouse" && isTouchUI) {
+      isTouchUI = false;
+      applyDeviceLabels();
+      renderTimerButton();
+    }
     const cellEl = e.target && e.target.closest ? e.target.closest(".cell") : null;
     if (!cellEl) return;
     const active = document.activeElement;
@@ -2648,6 +2766,7 @@
   }
 
   // Boot: restore puzzle from URL hash (#8-L5-42) if provided, else generate fresh
+  applyDeviceLabels();
   setActivePlayMode(playMode, { restart: false });
   updateSoundButton();
   renderTimerButton();

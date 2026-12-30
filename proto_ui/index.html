@@ -101,10 +101,10 @@
         </div>
 
         <div class="play-mode-selector" role="group" aria-label="Game mode">
-          <button type="button" class="play-mode-btn play-mode-lives active" data-play-mode="lives" title="3 hearts — wrong moves don't show" aria-label="3 Lives mode">
+          <button type="button" class="play-mode-btn play-mode-lives active" data-play-mode="lives" title="3 hearts — wrong moves lose a heart and don't show" aria-label="3 Lives mode">
             <span id="lives" class="hearts"></span>
           </button>
-          <button type="button" class="play-mode-btn" data-play-mode="free" title="No lives lost — click track or X to remove">Free Play</button>
+          <button type="button" class="play-mode-btn" data-play-mode="free" title="No lives lost — remove track or × using Tap modes">Free Play</button>
         </div>
 
         <div class="topbar-actions">
@@ -128,9 +128,9 @@
 
         <div class="quick-bar" aria-label="Tap mode">
           <div class="tap-mode-group" role="group" aria-label="Tap mode">
-            <button type="button" class="mode-btn active" data-mode="select" title="Tap selects cell; drag from track to extend">Drag / Select</button>
-            <button type="button" class="mode-btn mode-y" data-mode="y" title="Tap grass cells to mark as Track (Y)">Tap: Track (Y)</button>
-            <button type="button" class="mode-btn mode-x" data-mode="x" title="Tap grass cells to mark as Empty (X)">Tap: Empty (X)</button>
+            <button type="button" class="mode-btn active" data-mode="select" title="Select a square, or drag from track to lay rails">Drag / Select</button>
+            <button type="button" class="mode-btn mode-y" data-mode="y" title="Mark grass as Track (Y) — also removes pieces in Free Play">Tap: Track (Y)</button>
+            <button type="button" class="mode-btn mode-x" data-mode="x" title="Mark grass as Empty (X) — also removes pieces in Free Play">Tap: Empty (X)</button>
           </div>
         </div>
 
