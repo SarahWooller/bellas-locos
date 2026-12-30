@@ -9,7 +9,9 @@ Usage:
 
 from __future__ import annotations
 
+import base64
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parent
 UI_DIR = ROOT / "proto_ui"
@@ -22,6 +24,8 @@ def build() -> Path:
     css = (UI_DIR / "style.css").read_text(encoding="utf-8")
     engine_js = (UI_DIR / "engine.js").read_text(encoding="utf-8")
     app_js = (UI_DIR / "app.js").read_text(encoding="utf-8")
+    icon_svg = (UI_DIR / "icons" / "icon.svg").read_bytes()
+    icon_data_uri = "data:image/svg+xml;base64," + base64.b64encode(icon_svg).decode("ascii")
 
     # Prevent accidental </script> or </style> closing sequences inside inline blocks
     safe_css = css.replace("</style>", "<\\/style>")
@@ -30,12 +34,12 @@ def build() -> Path:
 
     dev_csp = (
         "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-        "connect-src 'self'; img-src 'none'; font-src 'none'; object-src 'none'; "
-        "base-uri 'none'; form-action 'none';"
+        "connect-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; "
+        "font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"
     )
     standalone_csp = (
         "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-        "connect-src 'none'; img-src 'none'; font-src 'none'; object-src 'none'; "
+        "connect-src 'none'; img-src data:; font-src 'none'; object-src 'none'; "
         "base-uri 'none'; form-action 'none';"
     )
     css_tag = '<link rel="stylesheet" href="style.css" />'
@@ -47,6 +51,14 @@ def build() -> Path:
     assert js_tag in html, "Expected app.js script tag in proto_ui/index.html"
 
     bundled = html.replace(dev_csp, standalone_csp, 1)
+    # Replace external PWA manifest/icon links with an inline SVG favicon for standalone file:// use
+    bundled = re.sub(
+        r"<!-- PWA_HEAD_START -->.*?<!-- PWA_HEAD_END -->",
+        f'<link rel="icon" type="image/svg+xml" href="{icon_data_uri}" />',
+        bundled,
+        count=1,
+        flags=re.DOTALL,
+    )
     bundled = bundled.replace(css_tag, f"<style>\n{safe_css}\n  </style>", 1)
     bundled = bundled.replace(
         engine_tag,

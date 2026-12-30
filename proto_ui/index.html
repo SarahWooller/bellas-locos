@@ -65,7 +65,10 @@
             </div>
           </div>
 
-          <button id="btn-sound" type="button" class="sound-btn" title="Mute sound effects" aria-label="Toggle sound effects" aria-pressed="true"></button>
+          <div class="hud-buttons">
+            <button id="btn-rules" type="button" class="rules-btn" title="How to play Bella's Loco">Rules</button>
+            <button id="btn-sound" type="button" class="sound-btn" title="Mute sound effects" aria-label="Toggle sound effects" aria-pressed="true"></button>
+          </div>
         </div>
       </div>
 
@@ -151,6 +154,52 @@
         </div>
       </aside>
     </main>
+  </div>
+
+  <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rules-title">How to Play Bella's Loco</h2>
+        <button id="btn-rules-close" type="button" class="modal-close" aria-label="Close rules">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="rule-block">
+          <h3>The Goal</h3>
+          <p>
+            Build track from <strong>Start (S)</strong> to <strong>Exit (E)</strong>, but don't branch, cross, or form loops.
+          </p>
+        </div>
+
+        <div class="rule-block">
+          <h3>Numbers &amp; Obstacles</h3>
+          <ul>
+            <li>The numbers tell you <strong>how many squares</strong> in that column or row contain track (including start and exit).</li>
+            <li>They turn green once you have noted all of the track squares.</li>
+            <li><strong>Rivers and ponds</strong> cannot be crossed by track.</li>
+          </ul>
+        </div>
+
+        <div class="rule-block">
+          <h3>Controls</h3>
+          <ul>
+            <li><strong>Drag:</strong> Pull from any square with track onto a neighbor to lay rails.</li>
+            <li>Use <strong>Tap Mode (below the board):</strong> to indicate track or empty squares.</li>
+            <li><strong>Keyboard:</strong> Arrow keys move between squares, <strong>Shift + Arrow</strong> extends track from a track square, <strong>Y</strong> marks Track, and <strong>X</strong> (or right-click) marks Empty.</li>
+          </ul>
+        </div>
+
+        <div class="rule-block">
+          <h3>Lives &amp; Puzzle Codes</h3>
+          <ul>
+            <li>You start with <strong>3 hearts</strong>. A wrong move loses a heart and does not appear on the board.</li>
+            <li>Click the <strong>Puzzle Code</strong> in the top bar to copy it, or use the <strong>Puzzle Log</strong> to revisit recent and saved puzzles.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-rules-ok" type="button" class="action-btn btn-primary">Got It!</button>
+      </div>
+    </div>
   </div>
 
   <script src="engine.js"></script>

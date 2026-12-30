@@ -31,6 +31,10 @@
   const levelSelectEl = document.getElementById("level-select");
   const seedDisplayEl = document.getElementById("seed-display");
   const bookmarkBtnEl = document.getElementById("btn-bookmark");
+  const rulesBtnEl = document.getElementById("btn-rules");
+  const rulesModalEl = document.getElementById("rules-modal");
+  const rulesCloseBtnEl = document.getElementById("btn-rules-close");
+  const rulesOkBtnEl = document.getElementById("btn-rules-ok");
   const soundBtnEl = document.getElementById("btn-sound");
   const prevBtnEl = document.getElementById("btn-prev");
   const historyListEl = document.getElementById("history-list");
@@ -1907,8 +1911,31 @@
 
   // ---- Events ----
 
+  function isRulesOpen() {
+    return Boolean(rulesModalEl && !rulesModalEl.classList.contains("hidden"));
+  }
+
+  function openRulesModal() {
+    if (!rulesModalEl) return;
+    rulesModalEl.classList.remove("hidden");
+    if (rulesOkBtnEl) rulesOkBtnEl.focus();
+  }
+
+  function closeRulesModal() {
+    if (!rulesModalEl) return;
+    rulesModalEl.classList.add("hidden");
+    if (rulesBtnEl) rulesBtnEl.focus();
+  }
+
   window.addEventListener("keydown", (e) => {
-    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
+    if (isRulesOpen()) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeRulesModal();
+      }
+      return;
+    }
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) {
       return;
     }
     if (!state) return;
@@ -2092,6 +2119,21 @@
   if (bookmarkBtnEl) {
     bookmarkBtnEl.addEventListener("click", () => {
       toggleBookmarkCode(currentPuzzleCode());
+    });
+  }
+
+  if (rulesBtnEl) {
+    rulesBtnEl.addEventListener("click", openRulesModal);
+  }
+  if (rulesCloseBtnEl) {
+    rulesCloseBtnEl.addEventListener("click", closeRulesModal);
+  }
+  if (rulesOkBtnEl) {
+    rulesOkBtnEl.addEventListener("click", closeRulesModal);
+  }
+  if (rulesModalEl) {
+    rulesModalEl.addEventListener("click", (e) => {
+      if (e.target === rulesModalEl) closeRulesModal();
     });
   }
 

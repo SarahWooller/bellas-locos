@@ -1,4 +1,4 @@
-const CACHE_NAME = "bellas-loco-v2";
+const CACHE_NAME = "bellas-loco-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",

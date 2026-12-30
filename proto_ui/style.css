@@ -258,6 +258,32 @@ body {
   color: #d97706;
 }
 
+.hud-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.rules-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1.5px solid #d9c49d;
+  background: #f8efdc;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.rules-btn:hover {
+  background: #efe0c1;
+  border-color: var(--brass);
+}
+
 .sound-btn {
   display: inline-flex;
   align-items: center;
@@ -1064,6 +1090,108 @@ body {
   75% { transform: translateX(-2px); }
 }
 
+/* ---- Rules Modal ---- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(30, 38, 24, 0.48);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-backdrop.hidden {
+  display: none;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 480px;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 2px solid var(--wood-light);
+  border-radius: 18px;
+  box-shadow: 0 20px 44px rgba(24, 32, 16, 0.28);
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: #f6eedb;
+  border-bottom: 1.5px solid #e2d3b8;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-family: Georgia, "Palatino Linotype", serif;
+  font-size: 1.15rem;
+  color: #2b2118;
+}
+
+.modal-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #d5c4a6;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: #eadcc1;
+  color: var(--ink);
+}
+
+.modal-body {
+  padding: 14px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.rule-block h3 {
+  margin: 0 0 4px;
+  font-family: Georgia, "Palatino Linotype", serif;
+  font-size: 0.95rem;
+  color: var(--brass-dark);
+}
+
+.rule-block p {
+  margin: 0;
+}
+
+.rule-block ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.modal-footer {
+  padding: 12px 18px;
+  background: #faf4e6;
+  border-top: 1px solid #e5d8c0;
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* ---- Phone & Tablet Responsive Layout ---- */
 @media (max-width: 600px) {
   .app {
@@ -1121,6 +1249,7 @@ body {
     padding: 3px 7px;
   }
 
+  .rules-btn,
   .sound-btn {
     padding: 5px 9px;
     font-size: 0.76rem;
