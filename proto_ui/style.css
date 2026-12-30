@@ -1031,6 +1031,10 @@ body {
   background: #175c4f;
 }
 
+.btn-subtle {
+  color: var(--muted);
+}
+
 .btn-compact {
   padding: 7px 10px;
   font-size: 0.8rem;
@@ -1452,13 +1456,13 @@ body {
     width: 100%;
     margin-left: 0;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1.25fr 1fr 1fr;
     gap: 6px;
   }
 
   .topbar-actions .action-btn {
-    padding: 6px 10px;
-    font-size: 0.8rem;
+    padding: 6px 8px;
+    font-size: 0.78rem;
   }
 
   .board-section {

@@ -2525,6 +2525,7 @@
 
   document.getElementById("btn-new").addEventListener("click", () => loadPuzzle());
   document.getElementById("btn-restart").addEventListener("click", restartPuzzle);
+  document.getElementById("btn-reveal").addEventListener("click", revealSolution);
 
   if (prevBtnEl) {
     prevBtnEl.addEventListener("click", () => {
