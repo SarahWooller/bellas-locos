@@ -1492,7 +1492,7 @@
       renderHud();
       if (!checkVictory()) {
         // In Free Play, locomotive stays at Start until track is complete
-        setFeedback("Track placed! Click any track piece or × to remove it.", "ok");
+        setFeedback("Track placed! Switch to a Tap mode (or press Backspace) to remove pieces.", "ok");
       }
       return;
     }
@@ -2354,8 +2354,8 @@
 
     if (!wasDrag && state && state.status === "playing") {
       const key = cellKey(r, c);
-      if (isFreePlay()) {
-        // In Free Play, clicking an X or a piece of track removes it!
+      if (isFreePlay() && tapMode !== "select") {
+        // In Free Play Tap modes (Track / Empty), tapping an X or track piece removes it
         if (state.empty.has(key) || state.occupied.has(key)) {
           removeAtCell(r, c);
           return;
@@ -2503,7 +2503,7 @@
     if (restart && state) {
       restartPuzzle();
       if (isFreePlay()) {
-        setFeedback("Free Play mode — no lives lost! Click any track piece or × to remove it.");
+        setFeedback("Free Play mode — no lives lost! Switch to a Tap mode to remove track or ×.");
       } else {
         setFeedback("3 Lives mode — wrong moves cost a heart and don't show.");
       }

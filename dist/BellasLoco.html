@@ -1751,7 +1751,7 @@ body {
           <h3>Modes &amp; Puzzle Codes</h3>
           <ul>
             <li><strong>3 Lives:</strong> You start with <strong>3 hearts</strong>. A wrong move loses a heart and does not appear on the board.</li>
-            <li><strong>Free Play:</strong> No lives lost—place tracks freely, click any track piece or <strong>×</strong> to remove it, and the locomotive waits at <strong>S</strong> until your track is complete.</li>
+            <li><strong>Free Play:</strong> No lives lost—place tracks freely, use either <strong>Tap</strong> mode to remove track or <strong>×</strong>, and the locomotive waits at <strong>S</strong> until your track is complete.</li>
             <li>Click the <strong>Puzzle Code</strong> in the top bar to copy it, or use the <strong>Puzzle Log</strong> to revisit recent and saved puzzles.</li>
           </ul>
         </div>
@@ -4388,7 +4388,7 @@ body {
       renderHud();
       if (!checkVictory()) {
         // In Free Play, locomotive stays at Start until track is complete
-        setFeedback("Track placed! Click any track piece or × to remove it.", "ok");
+        setFeedback("Track placed! Switch to a Tap mode (or press Backspace) to remove pieces.", "ok");
       }
       return;
     }
@@ -5250,8 +5250,8 @@ body {
 
     if (!wasDrag && state && state.status === "playing") {
       const key = cellKey(r, c);
-      if (isFreePlay()) {
-        // In Free Play, clicking an X or a piece of track removes it!
+      if (isFreePlay() && tapMode !== "select") {
+        // In Free Play Tap modes (Track / Empty), tapping an X or track piece removes it
         if (state.empty.has(key) || state.occupied.has(key)) {
           removeAtCell(r, c);
           return;
@@ -5399,7 +5399,7 @@ body {
     if (restart && state) {
       restartPuzzle();
       if (isFreePlay()) {
-        setFeedback("Free Play mode — no lives lost! Click any track piece or × to remove it.");
+        setFeedback("Free Play mode — no lives lost! Switch to a Tap mode to remove track or ×.");
       } else {
         setFeedback("3 Lives mode — wrong moves cost a heart and don't show.");
       }

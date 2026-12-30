@@ -34,29 +34,46 @@
 
     <header class="topbar">
       <div class="topbar-row">
-        <div class="brand">
-          <div class="brand-crest" aria-hidden="true">
-            <svg viewBox="0 0 48 48" width="40" height="40">
-              <circle cx="24" cy="24" r="22" fill="#fdf6e3" stroke="#b9833a" stroke-width="2.4"/>
-              <circle cx="24" cy="24" r="18.5" fill="none" stroke="#e2c391" stroke-width="1" stroke-dasharray="3 2.5"/>
-              <circle cx="33" cy="12" r="2.6" fill="#ffffff" stroke="#b6c7d6" stroke-width="1"/>
-              <circle cx="37" cy="9" r="3.4" fill="#ffffff" stroke="#b6c7d6" stroke-width="1"/>
-              <rect x="13" y="20" width="10" height="11" rx="2" fill="#c0392b"/>
-              <rect x="12" y="18" width="12" height="2.6" rx="1.2" fill="#8e281d"/>
-              <rect x="15.5" y="22.5" width="5" height="4" rx="0.8" fill="#fef3c7"/>
-              <rect x="22" y="23" width="12" height="8" rx="2.5" fill="#1e6b52"/>
-              <rect x="29" y="16" width="3.8" height="7.5" rx="1" fill="#334155"/>
-              <rect x="28" y="15" width="5.8" height="2" rx="1" fill="#d49b3d"/>
-              <path d="M33.5 31 L37.5 31 L34 27 Z" fill="#d49b3d"/>
-              <circle cx="17.5" cy="32.5" r="3.2" fill="#334155" stroke="#d49b3d" stroke-width="1.3"/>
-              <circle cx="25.5" cy="32.5" r="3.2" fill="#334155" stroke="#d49b3d" stroke-width="1.3"/>
-              <circle cx="31.5" cy="33" r="2.5" fill="#334155" stroke="#d49b3d" stroke-width="1.2"/>
-            </svg>
+        <div class="brand-group">
+          <div class="brand">
+            <div class="brand-crest" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="40" height="40">
+                <circle cx="24" cy="24" r="22" fill="#fdf6e3" stroke="#b9833a" stroke-width="2.4"/>
+                <circle cx="24" cy="24" r="18.5" fill="none" stroke="#e2c391" stroke-width="1" stroke-dasharray="3 2.5"/>
+                <circle cx="33" cy="12" r="2.6" fill="#ffffff" stroke="#b6c7d6" stroke-width="1"/>
+                <circle cx="37" cy="9" r="3.4" fill="#ffffff" stroke="#b6c7d6" stroke-width="1"/>
+                <rect x="13" y="20" width="10" height="11" rx="2" fill="#c0392b"/>
+                <rect x="12" y="18" width="12" height="2.6" rx="1.2" fill="#8e281d"/>
+                <rect x="15.5" y="22.5" width="5" height="4" rx="0.8" fill="#fef3c7"/>
+                <rect x="22" y="23" width="12" height="8" rx="2.5" fill="#1e6b52"/>
+                <rect x="29" y="16" width="3.8" height="7.5" rx="1" fill="#334155"/>
+                <rect x="28" y="15" width="5.8" height="2" rx="1" fill="#d49b3d"/>
+                <path d="M33.5 31 L37.5 31 L34 27 Z" fill="#d49b3d"/>
+                <circle cx="17.5" cy="32.5" r="3.2" fill="#334155" stroke="#d49b3d" stroke-width="1.3"/>
+                <circle cx="25.5" cy="32.5" r="3.2" fill="#334155" stroke="#d49b3d" stroke-width="1.3"/>
+                <circle cx="31.5" cy="33" r="2.5" fill="#334155" stroke="#d49b3d" stroke-width="1.2"/>
+              </svg>
+            </div>
+            <div class="brand-text">
+              <h1>Bella's Loco</h1>
+              <span class="subtitle">Countryside Rail Puzzles</span>
+            </div>
           </div>
-          <div class="brand-text">
-            <h1>Bella's Loco</h1>
-            <span class="subtitle">Countryside Rail Puzzles</span>
-          </div>
+
+          <label class="diff-picker" aria-label="Difficulty level">
+            <select id="level-select" class="level-select">
+              <option value="1">1/10 · Starter</option>
+              <option value="2">2/10 · Very Easy</option>
+              <option value="3">3/10 · Easy</option>
+              <option value="4">4/10 · Gentle</option>
+              <option value="5" selected>5/10 · Moderate</option>
+              <option value="6">6/10 · Medium</option>
+              <option value="7">7/10 · Tricky</option>
+              <option value="8">8/10 · Hard</option>
+              <option value="9">9/10 · Very Hard</option>
+              <option value="10">10/10 · Fiendish</option>
+            </select>
+          </label>
         </div>
 
         <div class="hud">
@@ -89,21 +106,6 @@
           </button>
           <button type="button" class="play-mode-btn" data-play-mode="free" title="No lives lost — click track or X to remove">Free Play</button>
         </div>
-
-        <label class="diff-picker" aria-label="Difficulty level">
-          <select id="level-select" class="level-select">
-            <option value="1">1/10 · Starter</option>
-            <option value="2">2/10 · Very Easy</option>
-            <option value="3">3/10 · Easy</option>
-            <option value="4">4/10 · Gentle</option>
-            <option value="5" selected>5/10 · Moderate</option>
-            <option value="6">6/10 · Medium</option>
-            <option value="7">7/10 · Tricky</option>
-            <option value="8">8/10 · Hard</option>
-            <option value="9">9/10 · Very Hard</option>
-            <option value="10">10/10 · Fiendish</option>
-          </select>
-        </label>
 
         <div class="topbar-actions">
           <button id="btn-new" type="button" class="action-btn btn-primary">New Puzzle</button>
@@ -204,7 +206,7 @@
           <h3>Modes &amp; Puzzle Codes</h3>
           <ul>
             <li><strong>3 Lives:</strong> You start with <strong>3 hearts</strong>. A wrong move loses a heart and does not appear on the board.</li>
-            <li><strong>Free Play:</strong> No lives lost—place tracks freely, click any track piece or <strong>×</strong> to remove it, and the locomotive waits at <strong>S</strong> until your track is complete.</li>
+            <li><strong>Free Play:</strong> No lives lost—place tracks freely, use either <strong>Tap</strong> mode to remove track or <strong>×</strong>, and the locomotive waits at <strong>S</strong> until your track is complete.</li>
             <li>Click the <strong>Puzzle Code</strong> in the top bar to copy it, or use the <strong>Puzzle Log</strong> to revisit recent and saved puzzles.</li>
           </ul>
         </div>
