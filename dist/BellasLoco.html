@@ -97,6 +97,56 @@ body {
   padding: 18px 16px 36px;
 }
 
+/* ---- PWA Update Banner ---- */
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #dff5eb 0%, #cceee0 100%);
+  border: 1.5px solid #6ec29c;
+  color: #12563f;
+  font-size: 0.88rem;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(20, 90, 68, 0.12);
+}
+
+.update-banner.hidden {
+  display: none;
+}
+
+.update-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.install-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.install-btn:hover {
+  background: #175c4f;
+}
+
+.install-btn.hidden {
+  display: none;
+}
+
 /* ---- Top Panel ---- */
 .topbar {
   display: flex;
@@ -1342,6 +1392,7 @@ body {
     padding: 3px 7px;
   }
 
+  .install-btn,
   .timer-btn,
   .rules-btn,
   .sound-btn {
@@ -1471,6 +1522,14 @@ body {
   <div class="sky-clouds" aria-hidden="true"></div>
   <div class="meadow-hills" aria-hidden="true"></div>
   <div class="app">
+    <div id="update-banner" class="update-banner hidden" role="status" aria-live="polite">
+      <span>A new version of Bella's Loco is ready!</span>
+      <div class="update-banner-actions">
+        <button id="btn-update-now" type="button" class="action-btn btn-primary btn-compact">Update Now</button>
+        <button id="btn-update-later" type="button" class="action-btn btn-compact">Later</button>
+      </div>
+    </div>
+
     <header class="topbar">
       <div class="topbar-row">
         <div class="brand">
@@ -1508,6 +1567,7 @@ body {
           </div>
 
           <div class="hud-buttons">
+            <button id="btn-install" type="button" class="install-btn hidden" title="Install Bella's Loco as an app">Install</button>
             <button id="btn-timer" type="button" class="timer-btn" title="Start timer" aria-label="Toggle timer" aria-pressed="false"></button>
             <button id="btn-rules" type="button" class="rules-btn" title="How to play Bella's Loco">Rules</button>
             <button id="btn-sound" type="button" class="sound-btn" title="Mute sound effects" aria-label="Toggle sound effects" aria-pressed="true"></button>
@@ -2818,6 +2878,10 @@ body {
   const levelSelectEl = document.getElementById("level-select");
   const seedDisplayEl = document.getElementById("seed-display");
   const bookmarkBtnEl = document.getElementById("btn-bookmark");
+  const installBtnEl = document.getElementById("btn-install");
+  const updateBannerEl = document.getElementById("update-banner");
+  const updateNowBtnEl = document.getElementById("btn-update-now");
+  const updateLaterBtnEl = document.getElementById("btn-update-later");
   const timerBtnEl = document.getElementById("btn-timer");
   const rulesBtnEl = document.getElementById("btn-rules");
   const rulesModalEl = document.getElementById("rules-modal");
@@ -5334,6 +5398,57 @@ body {
     seedInputEl.value = "";
   });
 
+  // ---- PWA Install Prompt & Automatic Update Notification ----
+  let deferredInstallPrompt = null;
+  let waitingWorker = null;
+  let reloadingForUpdate = false;
+
+  function showUpdateBanner(worker) {
+    waitingWorker = worker;
+    if (updateBannerEl) {
+      updateBannerEl.classList.remove("hidden");
+    }
+  }
+
+  if (updateNowBtnEl) {
+    updateNowBtnEl.addEventListener("click", () => {
+      if (waitingWorker) {
+        waitingWorker.postMessage({ type: "SKIP_WAITING" });
+      } else {
+        window.location.reload();
+      }
+    });
+  }
+
+  if (updateLaterBtnEl) {
+    updateLaterBtnEl.addEventListener("click", () => {
+      if (updateBannerEl) updateBannerEl.classList.add("hidden");
+    });
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtnEl) installBtnEl.classList.remove("hidden");
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (installBtnEl) installBtnEl.classList.add("hidden");
+  });
+
+  if (installBtnEl) {
+    installBtnEl.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try {
+        await deferredInstallPrompt.userChoice;
+      } catch (_) {}
+      deferredInstallPrompt = null;
+      installBtnEl.classList.add("hidden");
+    });
+  }
+
   // Register offline Service Worker when hosted over HTTPS / localhost (skip standalone file://)
   if (
     window.TRAX_STANDALONE !== true &&
@@ -5342,8 +5457,40 @@ body {
       window.location.hostname === "localhost" ||
       window.location.hostname === "127.0.0.1")
   ) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (reloadingForUpdate) return;
+      reloadingForUpdate = true;
+      window.location.reload();
+    });
+
+    window.addEventListener("load", async () => {
+      try {
+        const reg = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+
+        // If an update is already waiting from a previous background check, offer it immediately
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          showUpdateBanner(reg.waiting);
+        }
+
+        reg.addEventListener("updatefound", () => {
+          const newWorker = reg.installing;
+          if (!newWorker) return;
+          newWorker.addEventListener("statechange", () => {
+            if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+              showUpdateBanner(newWorker);
+            }
+          });
+        });
+
+        // Check for updates whenever the user brings the installed app back to the foreground
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") {
+            reg.update().catch(() => {});
+          }
+        });
+      } catch (_) {
+        // Ignore service worker errors
+      }
     });
   }
 

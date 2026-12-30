@@ -1,4 +1,5 @@
-const CACHE_NAME = "bellas-loco-v8";
+const BUILD_ID = "__BUILD_ID__";
+const CACHE_NAME = `bellas-loco-${BUILD_ID}`;
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -14,16 +15,34 @@ const CORE_ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      // Bypass HTTP cache when precaching so an update always fetches fresh files
+      Promise.all(
+        CORE_ASSETS.map((url) =>
+          fetch(new Request(url, { cache: "reload" })).then((resp) => {
+            if (resp && resp.ok) {
+              return cache.put(url, resp);
+            }
+          })
+        )
+      )
+    )
   );
-  self.skipWaiting();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+        keys
+          .filter((k) => k.startsWith("bellas-loco-") && k !== CACHE_NAME)
+          .map((k) => caches.delete(k))
       )
     )
   );
@@ -37,8 +56,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first so updates from GitHub Pages arrive immediately when online,
-  // falling back cleanly to the cached copy when offline / in Airplane Mode.
+  // Network-first when online; instant cached fallback when offline
   event.respondWith(
     fetch(req)
       .then((resp) => {

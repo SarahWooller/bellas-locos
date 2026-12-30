@@ -31,6 +31,10 @@
   const levelSelectEl = document.getElementById("level-select");
   const seedDisplayEl = document.getElementById("seed-display");
   const bookmarkBtnEl = document.getElementById("btn-bookmark");
+  const installBtnEl = document.getElementById("btn-install");
+  const updateBannerEl = document.getElementById("update-banner");
+  const updateNowBtnEl = document.getElementById("btn-update-now");
+  const updateLaterBtnEl = document.getElementById("btn-update-later");
   const timerBtnEl = document.getElementById("btn-timer");
   const rulesBtnEl = document.getElementById("btn-rules");
   const rulesModalEl = document.getElementById("rules-modal");
@@ -2547,6 +2551,57 @@
     seedInputEl.value = "";
   });
 
+  // ---- PWA Install Prompt & Automatic Update Notification ----
+  let deferredInstallPrompt = null;
+  let waitingWorker = null;
+  let reloadingForUpdate = false;
+
+  function showUpdateBanner(worker) {
+    waitingWorker = worker;
+    if (updateBannerEl) {
+      updateBannerEl.classList.remove("hidden");
+    }
+  }
+
+  if (updateNowBtnEl) {
+    updateNowBtnEl.addEventListener("click", () => {
+      if (waitingWorker) {
+        waitingWorker.postMessage({ type: "SKIP_WAITING" });
+      } else {
+        window.location.reload();
+      }
+    });
+  }
+
+  if (updateLaterBtnEl) {
+    updateLaterBtnEl.addEventListener("click", () => {
+      if (updateBannerEl) updateBannerEl.classList.add("hidden");
+    });
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtnEl) installBtnEl.classList.remove("hidden");
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (installBtnEl) installBtnEl.classList.add("hidden");
+  });
+
+  if (installBtnEl) {
+    installBtnEl.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try {
+        await deferredInstallPrompt.userChoice;
+      } catch (_) {}
+      deferredInstallPrompt = null;
+      installBtnEl.classList.add("hidden");
+    });
+  }
+
   // Register offline Service Worker when hosted over HTTPS / localhost (skip standalone file://)
   if (
     window.TRAX_STANDALONE !== true &&
@@ -2555,8 +2610,40 @@
       window.location.hostname === "localhost" ||
       window.location.hostname === "127.0.0.1")
   ) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (reloadingForUpdate) return;
+      reloadingForUpdate = true;
+      window.location.reload();
+    });
+
+    window.addEventListener("load", async () => {
+      try {
+        const reg = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+
+        // If an update is already waiting from a previous background check, offer it immediately
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          showUpdateBanner(reg.waiting);
+        }
+
+        reg.addEventListener("updatefound", () => {
+          const newWorker = reg.installing;
+          if (!newWorker) return;
+          newWorker.addEventListener("statechange", () => {
+            if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+              showUpdateBanner(newWorker);
+            }
+          });
+        });
+
+        // Check for updates whenever the user brings the installed app back to the foreground
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") {
+            reg.update().catch(() => {});
+          }
+        });
+      } catch (_) {
+        // Ignore service worker errors
+      }
     });
   }
 

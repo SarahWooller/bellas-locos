@@ -24,6 +24,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Stamp service worker build ID
+        run: sed -i "s/__BUILD_ID__/${GITHUB_SHA:0:7}/g" proto_ui/sw.js
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 

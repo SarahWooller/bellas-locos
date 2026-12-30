@@ -24,6 +24,14 @@
   <div class="sky-clouds" aria-hidden="true"></div>
   <div class="meadow-hills" aria-hidden="true"></div>
   <div class="app">
+    <div id="update-banner" class="update-banner hidden" role="status" aria-live="polite">
+      <span>A new version of Bella's Loco is ready!</span>
+      <div class="update-banner-actions">
+        <button id="btn-update-now" type="button" class="action-btn btn-primary btn-compact">Update Now</button>
+        <button id="btn-update-later" type="button" class="action-btn btn-compact">Later</button>
+      </div>
+    </div>
+
     <header class="topbar">
       <div class="topbar-row">
         <div class="brand">
@@ -61,6 +69,7 @@
           </div>
 
           <div class="hud-buttons">
+            <button id="btn-install" type="button" class="install-btn hidden" title="Install Bella's Loco as an app">Install</button>
             <button id="btn-timer" type="button" class="timer-btn" title="Start timer" aria-label="Toggle timer" aria-pressed="false"></button>
             <button id="btn-rules" type="button" class="rules-btn" title="How to play Bella's Loco">Rules</button>
             <button id="btn-sound" type="button" class="sound-btn" title="Mute sound effects" aria-label="Toggle sound effects" aria-pressed="true"></button>
