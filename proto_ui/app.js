@@ -28,6 +28,7 @@
 
   const boardEl = document.getElementById("board");
   const livesEl = document.getElementById("lives");
+  const scenicBtnEl = document.getElementById("btn-scenic");
   const levelSelectEl = document.getElementById("level-select");
   const seedDisplayEl = document.getElementById("seed-display");
   const bookmarkBtnEl = document.getElementById("btn-bookmark");
@@ -53,9 +54,15 @@
   const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
 
   const PLAY_MODE_KEY = "bellasLoco.playMode.v1";
+  const SCENIC_MODE_KEY = "bellasLoco.scenic.v1";
+  const VALID_SIZES = [6, 8, 10];
   let state = null;
   let currentLevel = 5;
   let currentSize = 6;
+  let scenicMode = false;
+  try {
+    scenicMode = localStorage.getItem(SCENIC_MODE_KEY) === "1";
+  } catch (_) {}
   let playMode = "lives"; // "lives" | "free"
   try {
     const savedMode = localStorage.getItem(PLAY_MODE_KEY);
@@ -71,6 +78,13 @@
     const modeYBtn = document.querySelector('.mode-btn[data-mode="y"]');
     const modeXBtn = document.querySelector('.mode-btn[data-mode="x"]');
     const freeBtn = document.querySelector('.play-mode-btn[data-play-mode="free"]');
+
+    if (scenicBtnEl) {
+      const verb = isTouchUI ? "Tap" : "Click";
+      scenicBtnEl.title = scenicMode
+        ? `Scenic mode ON (ponds, cottages, mountains & trees) — ${verb.toLowerCase()} for Classic`
+        : `Scenic mode OFF — ${verb.toLowerCase()} for countryside puzzles with cottages, mountains & trees`;
+    }
 
     if (isTouchUI) {
       if (modeYBtn) {
@@ -503,7 +517,8 @@
     const size = Number(raw.size);
     const level = Number(raw.level);
     const seed = Number(raw.seed);
-    if ((size !== 6 && size !== 8) || !Number.isInteger(level) || level < 1 || level > 10) {
+    const scenic = Boolean(raw.scenic);
+    if (!VALID_SIZES.includes(size) || !Number.isInteger(level) || level < 1 || level > 10) {
       return null;
     }
     if (!Number.isInteger(seed) || seed < 0) return null;
@@ -513,9 +528,10 @@
         ? raw.bestTime
         : null;
     return {
-      code: formatPuzzleCode(size, level, seed),
+      code: formatPuzzleCode(size, level, seed, scenic),
       size,
       level,
+      scenic,
       label: LEVEL_LABELS[level] || "",
       seed,
       water,
@@ -552,36 +568,37 @@
     }
   }
 
-  function formatPuzzleCode(size, level, seed) {
-    return `${size}-L${level}-${seed}`;
+  function formatPuzzleCode(size, level, seed, scenic = false) {
+    return `${size}${scenic ? "S" : ""}-L${level}-${seed}`;
   }
 
   function parsePuzzleCode(raw) {
     const cleaned = String(raw || "").trim().replace(/^#/, "");
     if (!cleaned) return null;
 
-    // Matches: "8-L5-42", "6-l10-999", "8-5-42", "8x8 L5 42"
-    const full = cleaned.match(/^([68])(?:x[68])?[\s\-_:]+L?(\d{1,2})[\s\-_:#]+(\d+)$/i);
+    // Matches: "8-L5-42", "10S-L7-999", "6S-l3-12", "10-5-42", "8x8S L5 42"
+    const full = cleaned.match(/^(6|8|10)(?:x(?:6|8|10))?(S)?[\s\-_:]+L?(\d{1,2})[\s\-_:#]+(\d+)$/i);
     if (full) {
       const size = Number(full[1]);
-      const level = Number(full[2]);
-      const seed = Number(full[3]);
-      if ((size === 6 || size === 8) && level >= 1 && level <= 10 && Number.isFinite(seed)) {
-        return { size, level, seed };
+      const scenic = Boolean(full[2]);
+      const level = Number(full[3]);
+      const seed = Number(full[4]);
+      if (VALID_SIZES.includes(size) && level >= 1 && level <= 10 && Number.isFinite(seed)) {
+        return { size, level, seed, scenic };
       }
       return null;
     }
 
-    // Plain integer seed -> uses currently selected size and level
+    // Plain integer seed -> uses currently selected size, level, and Scenic mode
     if (/^\d+$/.test(cleaned)) {
-      return { size: currentSize, level: currentLevel, seed: Number(cleaned) };
+      return { size: currentSize, level: currentLevel, seed: Number(cleaned), scenic: scenicMode };
     }
     return null;
   }
 
   function currentPuzzleCode() {
     if (!state || !state.puzzle) return null;
-    return formatPuzzleCode(state.puzzle.size, state.puzzle.level, state.puzzle.seed);
+    return formatPuzzleCode(state.puzzle.size, state.puzzle.level, state.puzzle.seed, Boolean(state.puzzle.scenic));
   }
 
   function isCodeSaved(code) {
@@ -589,7 +606,8 @@
   }
 
   function recordPuzzleInHistory(puzzle, { pushPrevFrom = null } = {}) {
-    const code = formatPuzzleCode(puzzle.size, puzzle.level, puzzle.seed);
+    const isScenic = Boolean(puzzle.scenic);
+    const code = formatPuzzleCode(puzzle.size, puzzle.level, puzzle.seed, isScenic);
     if (pushPrevFrom && pushPrevFrom !== code) {
       navBackStack.push(pushPrevFrom);
       if (navBackStack.length > 30) navBackStack.shift();
@@ -601,6 +619,7 @@
       code,
       size: puzzle.size,
       level: puzzle.level,
+      scenic: isScenic,
       label: puzzle.difficulty_label || LEVEL_LABELS[puzzle.level] || "",
       seed: puzzle.seed,
       water: puzzle.water_kind || null,
@@ -646,6 +665,7 @@
               code,
               size: state.puzzle.size,
               level: state.puzzle.level,
+              scenic: Boolean(state.puzzle.scenic),
               label: state.puzzle.difficulty_label || LEVEL_LABELS[state.puzzle.level] || "",
               seed: state.puzzle.seed,
               water: state.puzzle.water_kind || null,
@@ -688,7 +708,7 @@
       const row = document.createElement("div");
       row.className = "history-item" + (item.code === activeCode ? " current" : "");
       const saved = isCodeSaved(item.code);
-      const waterTag = item.water ? ` · ${item.water}` : "";
+      const extraTag = item.scenic ? " · Scenic" : item.water ? ` · ${item.water}` : "";
 
       const goBtn = document.createElement("button");
       goBtn.type = "button";
@@ -708,7 +728,7 @@
 
       const metaSpan = document.createElement("span");
       metaSpan.className = "history-meta";
-      metaSpan.textContent = `${item.size}×${item.size} · ${item.level}/10 ${item.label}${waterTag}`;
+      metaSpan.textContent = `${item.size}×${item.size} · ${item.level}/10 ${item.label}${extraTag}`;
 
       goBtn.appendChild(codeSpan);
       goBtn.appendChild(metaSpan);
@@ -734,12 +754,13 @@
   function jumpToCode(codeStr, { isBackNav = false } = {}) {
     const parsed = parsePuzzleCode(codeStr);
     if (!parsed) {
-      setFeedback("Enter a seed (e.g. 42) or full puzzle code (e.g. 8-L5-42).", "error");
+      setFeedback("Enter a seed (e.g. 42) or puzzle code (e.g. 8-L5-42 or 10S-L5-42).", "error");
       return;
     }
     setActiveSizeButton(parsed.size);
     setActiveLevelControl(parsed.level);
-    loadPuzzle(parsed.seed, parsed.level, parsed.size, { isBackNav });
+    setScenicMode(parsed.scenic, { reload: false });
+    loadPuzzle(parsed.seed, parsed.level, parsed.size, { isBackNav, scenic: parsed.scenic });
   }
 
   // ---- Steam Locomotive Overlay & Animation Engine ----
@@ -1140,9 +1161,10 @@
     const endKey = cellKey(puzzle.end[0], puzzle.end[1]);
     const clueCells = new Set(puzzle.clues.map(([r, c]) => cellKey(r, c)));
     const obstacles = new Set((puzzle.obstacles || []).map(([r, c]) => cellKey(r, c)));
+    const obstacleKinds = puzzle.obstacle_kinds || {};
     const waterKind = puzzle.water_kind || null;
 
-    // Occupied cells start with S, E, and any interior clues from trax.py
+    // Occupied cells start with S, E, and any interior clues
     const occupied = new Set(clueCells);
     occupied.add(startKey);
     occupied.add(endKey);
@@ -1155,7 +1177,9 @@
       endKey,
       clueCells,
       obstacles,
+      obstacleKinds,
       waterKind,
+      scenic: Boolean(puzzle.scenic),
       occupied,
       empty: new Set(),
       edges: new Set(),
@@ -1163,6 +1187,44 @@
       lives: MAX_LIVES,
       status: "playing", // "playing" | "won" | "lost" | "revealed"
     };
+  }
+
+  function getObstacleKind(key) {
+    if (!state || !state.obstacles.has(key)) return null;
+    return state.obstacleKinds[key] || state.waterKind || "pond";
+  }
+
+  function isWaterKind(kind) {
+    return kind === "pond" || kind === "river";
+  }
+
+  function obstacleInfoMessage(kind) {
+    if (kind === "river") return "Winding river — Bella's Loco cannot cross water!";
+    if (kind === "pond") return "Sparkling pond — Bella's Loco cannot cross water!";
+    if (kind === "cottage") return "Countryside cottage — tracks must go around the village!";
+    if (kind === "mountain") return "Mountain peak — too steep for Bella's Loco!";
+    if (kind === "trees") return "Pine woodland — keep the forest green and go around!";
+    return "Obstacle — Bella's Loco cannot cross this square!";
+  }
+
+  function playObstacleBump(kind, action = "track") {
+    if (isWaterKind(kind)) {
+      SFX.splash();
+      setFeedback(
+        action === "x"
+          ? `That's ${kind === "river" ? "a river" : "a pond"} — already uncrossable!`
+          : `Splash! Bella's Loco cannot cross the ${kind === "river" ? "river" : "water"}.`
+      );
+      return;
+    }
+    SFX.markX();
+    if (action === "x") {
+      const noun =
+        kind === "cottage" ? "a cottage" : kind === "mountain" ? "a mountain" : "woodland";
+      setFeedback(`That's ${noun} — already uncrossable!`);
+    } else {
+      setFeedback(obstacleInfoMessage(kind));
+    }
   }
 
   function getCellConnections(r, c) {
@@ -1305,8 +1367,7 @@
     if (state.status === "playing") {
       const key = cellKey(r, c);
       if (state.obstacles.has(key)) {
-        const label = state.waterKind === "river" ? "Winding river" : "Sparkling pond";
-        setFeedback(`${label} — Bella's Loco cannot cross water!`);
+        setFeedback(obstacleInfoMessage(getObstacleKind(key)));
       } else if (state.occupied.has(key)) {
         const conns = getCellConnections(r, c);
         if (conns.size < 2) {
@@ -1392,7 +1453,7 @@
     const key = cellKey(r, c);
 
     if (state.obstacles.has(key)) {
-      setFeedback("That's water — already uncrossable!");
+      playObstacleBump(getObstacleKind(key), "x");
       return;
     }
 
@@ -1441,8 +1502,7 @@
     const key = cellKey(r, c);
 
     if (state.obstacles.has(key)) {
-      SFX.splash();
-      setFeedback("Splash! Trains can't run through the water.");
+      playObstacleBump(getObstacleKind(key), "track");
       return;
     }
 
@@ -1530,8 +1590,7 @@
     const eKey = edgeKey([r, c], [nr, nc]);
 
     if (state.obstacles.has(nextKey)) {
-      SFX.splash();
-      setFeedback("Splash! Bella's Loco cannot cross the water.");
+      playObstacleBump(getObstacleKind(nextKey), "track");
       return;
     }
 
@@ -1811,14 +1870,15 @@
     return "";
   }
 
-  function renderWaterTile(r, c) {
+  function renderWaterTile(r, c, waterKind) {
     const n = state.puzzle.size;
-    const isRiver = state.waterKind === "river";
+    const isRiver = waterKind === "river";
     const hasWater = (rr, cc) => {
       if (rr < 0 || rr >= n || cc < 0 || cc >= n) {
         return isRiver; // let rivers flow cleanly off the board border
       }
-      return state.obstacles.has(cellKey(rr, cc));
+      const nk = cellKey(rr, cc);
+      return state.obstacles.has(nk) && isWaterKind(getObstacleKind(nk));
     };
 
     const connN = hasWater(r - 1, c);
@@ -1855,15 +1915,15 @@
       </g>
     `;
 
-    // Charming deterministic pond/river flora or tiny duck
+    // Charming deterministic pond/river flora or tiny duck on the first pond square
     const obsList = state.puzzle.obstacles || [];
-    const firstObs = obsList[0];
-    const isFirstObs = firstObs && firstObs[0] === r && firstObs[1] === c;
+    const firstPond = obsList.find(([or, oc]) => getObstacleKind(cellKey(or, oc)) === "pond");
+    const isFirstPond = firstPond && firstPond[0] === r && firstPond[1] === c;
     const seed = state?.puzzle?.seed || 1;
     const h = ((r * 29 + c * 53 + seed * 13) >>> 0) % 5;
 
     let charm = "";
-    if (isFirstObs && !isRiver) {
+    if (isFirstPond && !isRiver) {
       // Adorable tiny yellow duck floating on the pond!
       charm = `
         <g class="duck-bob">
@@ -1888,10 +1948,105 @@
     return banks + foam + water + ripples + charm;
   }
 
+  function renderCottageTile(r, c) {
+    const seed = state?.puzzle?.seed || 1;
+    const variant = ((r * 19 + c * 31 + seed * 7) >>> 0) % 3;
+    const roofFill = variant === 0 ? "#c54b32" : variant === 1 ? "#b85d28" : "#566a82";
+    const roofStroke = variant === 0 ? "#7c2d12" : variant === 1 ? "#78350f" : "#334155";
+    const wallFill = variant === 2 ? "#f6efe0" : "#fcf5e3";
+
+    return `
+      <g>
+        <!-- Soft garden shadow & gravel path -->
+        <ellipse cx="50" cy="83" rx="34" ry="10" fill="rgba(54, 83, 20, 0.24)"/>
+        <ellipse cx="42" cy="85" rx="8" ry="4" fill="#dfd4be"/>
+        <!-- Brick chimney & curling smoke wisp -->
+        <rect x="63" y="21" width="9" height="19" rx="1.5" fill="#9a4633" stroke="#6b2d1f" stroke-width="1.5"/>
+        <circle class="chimney-puff" cx="68" cy="15" r="4.5" fill="rgba(255, 255, 255, 0.88)"/>
+        <!-- Cottage walls -->
+        <rect x="24" y="48" width="52" height="33" rx="2.5" fill="${wallFill}" stroke="#8c7355" stroke-width="2"/>
+        <!-- Pitched roof -->
+        <polygon points="15,51 50,22 85,51" fill="${roofFill}" stroke="${roofStroke}" stroke-width="2.4" stroke-linejoin="round"/>
+        <line x1="25" y1="45" x2="75" y2="45" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+        <!-- Arched wooden door -->
+        <path d="M35 81 L35 63 A7 7 0 0 1 49 63 L49 81 Z" fill="#8b5a2b" stroke="#5c391a" stroke-width="1.8"/>
+        <circle cx="45.5" cy="70" r="1.4" fill="#f5d896"/>
+        <!-- Warm sunlit paned window -->
+        <rect x="55" y="57" width="14" height="13" rx="2" fill="#fde68a" stroke="#7c5634" stroke-width="1.8"/>
+        <line x1="62" y1="57" x2="62" y2="70" stroke="#7c5634" stroke-width="1.3"/>
+        <line x1="55" y1="63.5" x2="69" y2="63.5" stroke="#7c5634" stroke-width="1.3"/>
+        <!-- Cozy garden bushes -->
+        <circle cx="21" cy="79" r="7" fill="#539344" stroke="#2f6629" stroke-width="1.5"/>
+        <circle cx="79" cy="79" r="6.5" fill="#4c8c3e" stroke="#2f6629" stroke-width="1.5"/>
+      </g>
+    `;
+  }
+
+  function renderMountainTile(r, c) {
+    const seed = state?.puzzle?.seed || 1;
+    const flip = ((r * 23 + c * 41 + seed) >>> 0) % 2 === 1;
+    const gAttr = flip ? ` transform="translate(100, 0) scale(-1, 1)"` : "";
+
+    return `
+      <g${gAttr}>
+        <!-- Alpine base shadow -->
+        <ellipse cx="50" cy="84" rx="39" ry="9" fill="rgba(54, 83, 20, 0.22)"/>
+        <!-- Secondary distant peak (right) -->
+        <polygon points="44,83 70,35 92,83" fill="#7c90a6" stroke="#475569" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="70,35 61,51 67,49 71,53 76,48 79,52" fill="#f8fafc"/>
+        <!-- Primary tall peak (left-center) -->
+        <polygon points="10,84 44,18 78,84" fill="#5d738b" stroke="#334155" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- Sunlit left facet -->
+        <polygon points="10,84 44,18 44,84" fill="#748ca6" opacity="0.58"/>
+        <!-- Crisp snowcap -->
+        <polygon points="44,18 32,42 39,39 44,44 50,39 56,42" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" stroke-linejoin="round"/>
+        <!-- Tiny foothill spruce -->
+        <polygon points="18,84 25,65 32,84" fill="#2e6f40" stroke="#1b4d2b" stroke-width="1.3" stroke-linejoin="round"/>
+        <polygon points="74,84 80,69 86,84" fill="#377d49" stroke="#1b4d2b" stroke-width="1.3" stroke-linejoin="round"/>
+      </g>
+    `;
+  }
+
+  function renderTreesTile(r, c) {
+    const seed = state?.puzzle?.seed || 1;
+    const flip = ((r * 17 + c * 37 + seed) >>> 0) % 2 === 1;
+    const gAttr = flip ? ` transform="translate(100, 0) scale(-1, 1)"` : "";
+
+    return `
+      <g${gAttr}>
+        <!-- Forest floor shadow -->
+        <ellipse cx="50" cy="83" rx="35" ry="9" fill="rgba(45, 76, 26, 0.26)"/>
+        <!-- Back-left pine -->
+        <rect x="27" y="64" width="6" height="16" rx="1.5" fill="#7c4f2b"/>
+        <polygon points="14,68 30,36 46,68" fill="#3b8347" stroke="#22572d" stroke-width="1.7" stroke-linejoin="round"/>
+        <polygon points="18,52 30,27 42,52" fill="#4b9956" stroke="#22572d" stroke-width="1.6" stroke-linejoin="round"/>
+        <!-- Back-right pine -->
+        <rect x="67" y="65" width="6" height="15" rx="1.5" fill="#7c4f2b"/>
+        <polygon points="54,69 70,39 86,69" fill="#2f743c" stroke="#1d4d27" stroke-width="1.7" stroke-linejoin="round"/>
+        <polygon points="58,54 70,31 82,54" fill="#3e8c4c" stroke="#1d4d27" stroke-width="1.6" stroke-linejoin="round"/>
+        <!-- Center tall evergreen -->
+        <rect x="46.5" y="68" width="7" height="16" rx="1.5" fill="#6b4222"/>
+        <polygon points="29,73 50,35 71,73" fill="#286b37" stroke="#184723" stroke-width="1.9" stroke-linejoin="round"/>
+        <polygon points="34,56 50,24 66,56" fill="#368446" stroke="#184723" stroke-width="1.8" stroke-linejoin="round"/>
+        <polygon points="39,39 50,16 61,39" fill="#489e57" stroke="#184723" stroke-width="1.6" stroke-linejoin="round"/>
+      </g>
+    `;
+  }
+
   function buildCellSvg(r, c) {
     const key = cellKey(r, c);
     if (state.obstacles.has(key)) {
-      return `<svg viewBox="0 0 100 100">${renderWaterTile(r, c)}</svg>`;
+      const kind = getObstacleKind(key);
+      if (isWaterKind(kind)) {
+        return `<svg viewBox="0 0 100 100">${renderWaterTile(r, c, kind)}</svg>`;
+      }
+      if (kind === "cottage") {
+        return `<svg viewBox="0 0 100 100">${renderCottageTile(r, c)}</svg>`;
+      }
+      if (kind === "mountain") {
+        return `<svg viewBox="0 0 100 100">${renderMountainTile(r, c)}</svg>`;
+      }
+      return `<svg viewBox="0 0 100 100">${renderTreesTile(r, c)}</svg>`;
     }
     const meadow = renderMeadowDetail(r, c);
     if (state.empty.has(key)) {
@@ -1977,7 +2132,7 @@
 
     const lvl = state.puzzle.level || currentLevel;
     setActiveLevelControl(lvl);
-    const code = formatPuzzleCode(state.puzzle.size, lvl, state.puzzle.seed);
+    const code = formatPuzzleCode(state.puzzle.size, lvl, state.puzzle.seed, Boolean(state.puzzle.scenic));
     seedDisplayEl.textContent = code;
     if (bookmarkBtnEl) {
       const saved = isCodeSaved(code);
@@ -2115,7 +2270,8 @@
   function renderBoard() {
     const { puzzle, occupied, empty, selected, startKey, endKey, clueCells } = state;
     const n = puzzle.size;
-    boardEl.classList.toggle("size-8", n >= 8);
+    boardEl.classList.toggle("size-8", n === 8);
+    boardEl.classList.toggle("size-10", n === 10);
 
     // Grid layout:
     // Cols: [row-count] [W-apron] [0..n-1] [E-apron]
@@ -2207,7 +2363,9 @@
         if (c === n - 1) btn.classList.add("right-edge");
         if (occupied.has(key)) btn.classList.add("is-occupied");
         if (empty.has(key)) btn.classList.add("is-empty");
-        if (state.obstacles.has(key)) btn.classList.add("is-water");
+        if (state.obstacles.has(key)) {
+          btn.classList.add(isWaterKind(getObstacleKind(key)) ? "is-water" : "is-scenery");
+        }
         if (selected && selected[0] === r && selected[1] === c) {
           btn.classList.add("selected");
         }
@@ -2266,26 +2424,53 @@
     }
   }
 
+  function setScenicMode(enabled, { reload = false } = {}) {
+    scenicMode = Boolean(enabled);
+    try {
+      localStorage.setItem(SCENIC_MODE_KEY, scenicMode ? "1" : "0");
+    } catch (_) {}
+    if (scenicBtnEl) {
+      scenicBtnEl.classList.toggle("active", scenicMode);
+      scenicBtnEl.setAttribute("aria-pressed", String(scenicMode));
+    }
+    applyDeviceLabels();
+    if (reload) {
+      loadPuzzle(null, currentLevel, currentSize, { scenic: scenicMode });
+    }
+  }
+
   function useLocalEngine() {
     return typeof window.TraxEngine !== "undefined";
   }
 
-  async function loadPuzzle(seed = null, level = currentLevel, size = currentSize, { isBackNav = false } = {}) {
+  async function loadPuzzle(
+    seed = null,
+    level = currentLevel,
+    size = currentSize,
+    { isBackNav = false, scenic = scenicMode } = {}
+  ) {
     const prevCode = isBackNav ? null : currentPuzzleCode();
-    setFeedback(`Generating ${size}×${size} · ${level}/10 (${LEVEL_LABELS[level] || ""}) puzzle…`);
+    const isScenic = Boolean(scenic);
+    const modeTag = isScenic ? " Scenic" : "";
+    setFeedback(`Generating ${size}×${size}${modeTag} · ${level}/10 (${LEVEL_LABELS[level] || ""}) puzzle…`);
     if (useLocalEngine()) {
       // Yield one frame so the loading feedback renders before generating
       await new Promise((resolve) => setTimeout(resolve, 12));
       try {
-        const data = window.TraxEngine.generatePuzzle({ seed, size, level });
+        const data = window.TraxEngine.generatePuzzle({ seed, size, level, scenic: isScenic });
         state = buildInitialState(data);
         setActiveSizeButton(data.size);
         setActiveLevelControl(data.level);
+        setScenicMode(Boolean(data.scenic), { reload: false });
         recordPuzzleInHistory(data, { pushPrevFrom: prevCode });
         renderAll();
         syncLocomotive({ reset: true });
         resetTimerForPuzzle();
-        setFeedback("Drag from any track cell to lay rails, or switch Tap mode below.");
+        setFeedback(
+          isTouchUI
+            ? "Drag from any track square to lay rails, or switch Tap mode below."
+            : "Drag from any track square (or Shift + Arrows) to lay rails; Y = Track, X = Empty."
+        );
       } catch (err) {
         setFeedback(err?.message || "Failed to generate puzzle.", "error");
       }
@@ -2295,6 +2480,9 @@
     const params = new URLSearchParams();
     params.set("size", String(size));
     params.set("level", String(level));
+    if (isScenic) {
+      params.set("scenic", "1");
+    }
     if (seed !== null) {
       params.set("seed", String(seed));
     }
@@ -2309,11 +2497,16 @@
       state = buildInitialState(data);
       setActiveSizeButton(data.size);
       setActiveLevelControl(data.level);
+      setScenicMode(Boolean(data.scenic), { reload: false });
       recordPuzzleInHistory(data, { pushPrevFrom: prevCode });
       renderAll();
       syncLocomotive({ reset: true });
       resetTimerForPuzzle();
-      setFeedback("Drag from any track cell to lay rails, or switch Tap mode below.");
+      setFeedback(
+        isTouchUI
+          ? "Drag from any track square to lay rails, or switch Tap mode below."
+          : "Drag from any track square (or Shift + Arrows) to lay rails; Y = Track, X = Empty."
+      );
     } catch (err) {
       setFeedback("Could not connect to proto_server.py.", "error");
     }
@@ -2636,6 +2829,13 @@
     });
   });
 
+  if (scenicBtnEl) {
+    scenicBtnEl.addEventListener("click", () => {
+      scenicBtnEl.blur();
+      setScenicMode(!scenicMode, { reload: true });
+    });
+  }
+
   sizeButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const sz = Number(btn.dataset.size);
@@ -2766,9 +2966,10 @@
     });
   }
 
-  // Boot: restore puzzle from URL hash (#8-L5-42) if provided, else generate fresh
+  // Boot: restore puzzle from URL hash (#8-L5-42 or #10S-L5-42) if provided, else generate fresh
   applyDeviceLabels();
   setActivePlayMode(playMode, { restart: false });
+  setScenicMode(scenicMode, { reload: false });
   updateSoundButton();
   renderTimerButton();
   renderHistory();
@@ -2777,7 +2978,11 @@
   if (initialFromHash) {
     setActiveSizeButton(initialFromHash.size);
     setActiveLevelControl(initialFromHash.level);
-    loadPuzzle(initialFromHash.seed, initialFromHash.level, initialFromHash.size, { isBackNav: true });
+    setScenicMode(initialFromHash.scenic, { reload: false });
+    loadPuzzle(initialFromHash.seed, initialFromHash.level, initialFromHash.size, {
+      isBackNav: true,
+      scenic: initialFromHash.scenic,
+    });
   } else {
     setActiveLevelControl(currentLevel);
     loadPuzzle();

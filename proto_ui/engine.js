@@ -1,11 +1,13 @@
 /**
- * Standalone JavaScript port of trax.py (Bella's Loco puzzle generator,
- * 6x6 & 8x8 support, river/pond obstacles, constraint-propagating uniqueness
- * verifier, and 1-10 human-logic difficulty rater).
+ * Standalone JavaScript puzzle engine for Bella's Loco:
+ * - Supports 6x6, 8x8, and 10x10 grids
+ * - Classic mode (occasional ponds/rivers) & Scenic mode (ponds, rivers, cottages, mountains, pine woods)
+ * - Fast constraint-propagating uniqueness verifier with counterexample-guided obstacle/clue refinement
+ * - 1-10 human-logic difficulty rater
  */
 (() => {
   const DEFAULT_SIZE = 6;
-  const SUPPORTED_SIZES = [6, 8];
+  const SUPPORTED_SIZES = [6, 8, 10];
   const DIRS = [
     [-1, 0],
     [1, 0],
@@ -60,6 +62,10 @@
 
   function idxToCoord(idx, size) {
     return [Math.floor(idx / size), idx % size];
+  }
+
+  function coordKey(r, c) {
+    return `${r},${c}`;
   }
 
   function manhattan(a, b, size) {
@@ -128,10 +134,10 @@
     return [giveaways, extremes];
   }
 
-  function pickWaterObstacles(rng, size, adj, pathSet, level) {
-    const chance = size >= 8 ? 0.55 : level <= 6 ? 0.5 : 0.38;
+  function pickClassicWater(rng, size, adj, pathSet, level) {
+    const chance = size >= 10 ? 0.65 : size >= 8 ? 0.55 : level <= 6 ? 0.5 : 0.38;
     if (rng.random() >= chance) {
-      return { obstacles: [], waterKind: null };
+      return { obstacles: [], kinds: new Map(), waterKind: null };
     }
 
     const total = size * size;
@@ -148,11 +154,12 @@
         borderFree.push(idx);
       }
     }
-    if (free.length === 0) return { obstacles: [], waterKind: null };
+    if (free.length === 0) return { obstacles: [], kinds: new Map(), waterKind: null };
 
     const wantRiver = rng.random() < 0.52;
+    const kinds = new Map();
     if (wantRiver && borderFree.length > 0) {
-      const targetLen = size <= 6 ? rng.randInt(2, 4) : rng.randInt(3, 6);
+      const targetLen = size <= 6 ? rng.randInt(2, 4) : size <= 8 ? rng.randInt(3, 6) : rng.randInt(4, 8);
       const start = rng.choice(borderFree);
       const waterSet = new Set([start]);
       let curr = start;
@@ -167,10 +174,12 @@
         curr = nxt;
       }
       const list = Array.from(waterSet);
-      return { obstacles: list, waterKind: list.length >= 2 ? "river" : "pond" };
+      const wk = list.length >= 2 ? "river" : "pond";
+      for (const idx of list) kinds.set(idx, wk);
+      return { obstacles: list, kinds, waterKind: wk };
     }
 
-    const targetLen = size <= 6 ? rng.randInt(1, 3) : rng.randInt(2, 4);
+    const targetLen = size <= 6 ? rng.randInt(1, 3) : size <= 8 ? rng.randInt(2, 4) : rng.randInt(3, 5);
     const start = rng.choice(free);
     const waterSet = new Set([start]);
     for (let step = 1; step < targetLen; step++) {
@@ -183,7 +192,136 @@
       if (frontier.length === 0) break;
       waterSet.add(rng.choice(frontier));
     }
-    return { obstacles: Array.from(waterSet), waterKind: "pond" };
+    const list = Array.from(waterSet);
+    for (const idx of list) kinds.set(idx, "pond");
+    return { obstacles: list, kinds, waterKind: "pond" };
+  }
+
+  function scenicBudget(size, level) {
+    // More scenic obstacles on easier levels (replacing 0/N giveaway rows),
+    // tapering down gracefully on harder levels while still keeping scenery on 8x8 and 10x10.
+    if (size <= 6) {
+      if (level <= 2) return [6, 9];
+      if (level <= 4) return [4, 7];
+      if (level <= 6) return [3, 5];
+      if (level <= 8) return [2, 4];
+      return [1, 3];
+    }
+    if (size <= 8) {
+      if (level <= 2) return [12, 17];
+      if (level <= 4) return [9, 14];
+      if (level <= 6) return [6, 10];
+      if (level <= 8) return [4, 8];
+      return [3, 6];
+    }
+    // 10x10: generous room for picturesque countryside even on Hard/Fiendish!
+    if (level <= 2) return [24, 30];
+    if (level <= 4) return [15, 21];
+    if (level <= 6) return [11, 16];
+    if (level <= 8) return [8, 13];
+    return [6, 10];
+  }
+
+  function pickScenicObstacles(rng, size, adj, pathSet, level) {
+    const total = size * size;
+    const free = [];
+    const isFree = new Uint8Array(total);
+    const borderFree = [];
+    for (let idx = 0; idx < total; idx++) {
+      if (pathSet.has(idx)) continue;
+      free.push(idx);
+      isFree[idx] = 1;
+      const r = Math.floor(idx / size);
+      const c = idx % size;
+      if (r === 0 || r === size - 1 || c === 0 || c === size - 1) {
+        borderFree.push(idx);
+      }
+    }
+    if (free.length === 0) return { obstacles: [], kinds: new Map(), waterKind: null };
+
+    const [minObs, maxObs] = scenicBudget(size, level);
+    const targetObs = Math.min(free.length - 1, rng.randInt(minObs, maxObs));
+    if (targetObs <= 0) return { obstacles: [], kinds: new Map(), waterKind: null };
+
+    const used = new Set();
+    const kinds = new Map();
+    let waterKind = null;
+
+    function growCluster(kind, wantLen, preferBorder = false) {
+      const pool = (preferBorder ? borderFree : free).filter((x) => !used.has(x));
+      if (pool.length === 0) return 0;
+      const start = rng.choice(pool);
+      const cluster = [start];
+      used.add(start);
+      kinds.set(start, kind);
+      let curr = start;
+
+      for (let step = 1; step < wantLen && used.size < targetObs; step++) {
+        let cands;
+        if (kind === "river") {
+          cands = adj[curr].filter((nb) => isFree[nb] && !used.has(nb));
+          const nonClump = cands.filter(
+            (nb) => adj[nb].reduce((acc, nn) => acc + (kinds.get(nn) === "river" ? 1 : 0), 0) === 1
+          );
+          if (nonClump.length > 0) cands = nonClump;
+        } else {
+          cands = [];
+          for (const cell of cluster) {
+            for (const nb of adj[cell]) {
+              if (isFree[nb] && !used.has(nb)) cands.push(nb);
+            }
+          }
+        }
+        if (cands.length === 0) break;
+        const nxt = rng.choice(cands);
+        cluster.push(nxt);
+        used.add(nxt);
+        kinds.set(nxt, kind);
+        curr = nxt;
+      }
+      return cluster.length;
+    }
+
+    // 1. Place one water feature (pond or river) if budget allows
+    if (targetObs >= 2 && rng.random() < 0.78) {
+      const wantRiver = borderFree.length > 0 && rng.random() < 0.48;
+      const wLen = Math.min(
+        targetObs,
+        wantRiver
+          ? rng.randInt(2, size >= 10 ? 6 : size >= 8 ? 5 : 3)
+          : rng.randInt(2, size >= 10 ? 4 : 3)
+      );
+      const placed = growCluster(wantRiver ? "river" : "pond", wLen, wantRiver);
+      if (placed > 0) {
+        if (wantRiver && placed === 1) {
+          for (const [k, v] of kinds.entries()) {
+            if (v === "river") kinds.set(k, "pond");
+          }
+          waterKind = "pond";
+        } else {
+          waterKind = wantRiver ? "river" : "pond";
+        }
+      }
+    }
+
+    // 2. Fill remaining scenic budget with mountains, pine groves, and cozy cottages
+    const landKinds = ["mountain", "trees", "cottage"];
+    let guard = 0;
+    while (used.size < targetObs && guard < 40) {
+      guard++;
+      const rem = targetObs - used.size;
+      const kind = rng.choice(landKinds);
+      const wantLen =
+        kind === "cottage"
+          ? 1
+          : kind === "mountain"
+            ? Math.min(rem, rng.randInt(1, size >= 8 ? 3 : 2))
+            : Math.min(rem, rng.randInt(1, size >= 8 ? 3 : 2));
+      const placed = growCluster(kind, wantLen, false);
+      if (placed === 0) break;
+    }
+
+    return { obstacles: Array.from(used), kinds, waterKind };
   }
 
   function generateRandomPath(rng, size, adj, loLen, hiLen, minEpDist, allowCorners, maxAttempts) {
@@ -195,7 +333,7 @@
     }
 
     const total = size * size;
-    const stepLimit = size <= 6 ? 350 : 700;
+    const stepLimit = size <= 6 ? 350 : size <= 8 ? 700 : 1400;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const [start, startEdge] = rng.choice(borders);
       const path = [start];
@@ -213,7 +351,7 @@
           edgeLookup.has(curr) &&
           manhattan(start, curr, size) >= minEpDist
         ) {
-          if (path.length >= hiLen || rng.random() < 0.3) {
+          if (path.length >= hiLen || rng.random() < 0.28) {
             return path.slice();
           }
         }
@@ -694,7 +832,7 @@
     }
   }
 
-  function countSolutions(
+  function findSolutions(
     size,
     topo,
     start,
@@ -707,12 +845,12 @@
     maxNodes = 500
   ) {
     const root = new LogicState(size, topo, start, end, rowCounts, colCounts, clueList, obstacles);
-    let solutions = 0;
+    const foundCells = [];
     let nodes = 0;
     let aborted = false;
 
     function search(st) {
-      if (solutions >= limit || aborted) return;
+      if (foundCells.length >= limit || aborted) return;
       nodes++;
       if (maxNodes !== null && nodes > maxNodes) {
         aborted = true;
@@ -720,7 +858,9 @@
       }
       if (!st.propagate(true).ok) return;
       if (st.isSolved()) {
-        if (st.isValidCompleteSolution()) solutions++;
+        if (st.isValidCompleteSolution()) {
+          foundCells.push(st.cells.slice());
+        }
         return;
       }
 
@@ -739,7 +879,7 @@
         for (const val of [YES, NO]) {
           const child = st.clone();
           if (child.setEdge(branchEdge, val) >= 0) search(child);
-          if (solutions >= limit || aborted) return;
+          if (foundCells.length >= limit || aborted) return;
         }
         return;
       }
@@ -755,12 +895,27 @@
       for (const val of [YES, NO]) {
         const child = st.clone();
         if (child.setCell(branchCell, val) >= 0) search(child);
-        if (solutions >= limit || aborted) return;
+        if (foundCells.length >= limit || aborted) return;
       }
     }
 
     search(root);
-    return aborted ? -1 : solutions;
+    return { count: aborted ? -1 : foundCells.length, solutions: foundCells };
+  }
+
+  function countSolutions(
+    size,
+    topo,
+    start,
+    end,
+    rowCounts,
+    colCounts,
+    clueList,
+    obstacles = [],
+    limit = 2,
+    maxNodes = 500
+  ) {
+    return findSolutions(size, topo, start, end, rowCounts, colCounts, clueList, obstacles, limit, maxNodes).count;
   }
 
   function ratePuzzleDifficulty(
@@ -773,26 +928,40 @@
     clueList,
     obstacles = [],
     maxTier = 3,
-    maxT3 = 36
+    maxT3 = 36,
+    scenic = false
   ) {
     const st = new LogicState(size, topo, start, end, rowCounts, colCounts, clueList, obstacles);
     const [giveaways] = countProfile(rowCounts, colCounts, size, obstacles);
     const extraClues = Math.max(0, clueList.length - 2);
-    const t1Short = size <= 6 ? 3 : 5;
-    const t1Med = size <= 6 ? 4 : 7;
+    const obsRatio = obstacles.length / (size * size);
+    const t1Short = size <= 6 ? 3 : size <= 8 ? 5 : 7;
+    const t1Med = size <= 6 ? 4 : size <= 8 ? 7 : 10;
 
     const r1 = st.propagate(false);
     let t1 = r1.t1;
     if (!r1.ok) return { level: 0, stats: [t1, 0, 0], provedUnique: false };
     if (st.isSolved()) {
       if (!st.isValidCompleteSolution()) return { level: 0, stats: [t1, 0, 0], provedUnique: false };
-      if (giveaways >= 3 || (giveaways >= 2 && (t1 <= t1Short || extraClues >= 1))) {
+      if (scenic) {
+        // In Scenic mode, grade Tier-1 levels smoothly by scenery density & wave depth (not 0/N rows!)
+        const hiObs = size >= 10 ? 0.25 : size >= 8 ? 0.22 : 0.20;
+        const midObs = size >= 10 ? 0.19 : size >= 8 ? 0.16 : 0.15;
+        const loObs = size >= 10 ? 0.14 : size >= 8 ? 0.11 : 0.10;
+        if (obsRatio >= hiObs || t1 <= t1Short) return { level: 1, stats: [t1, 0, 0], provedUnique: true };
+        if (obsRatio >= midObs || t1 <= t1Med) return { level: 2, stats: [t1, 0, 0], provedUnique: true };
+        if (obsRatio >= loObs || extraClues >= 1) return { level: 3, stats: [t1, 0, 0], provedUnique: true };
+        return { level: 4, stats: [t1, 0, 0], provedUnique: true };
+      }
+      const clueBonus = size >= 10 ? Math.floor(extraClues / 3) : 0;
+      const effGiveaways = giveaways + clueBonus;
+      if (effGiveaways >= 3 || (effGiveaways >= 2 && (t1 <= t1Short || extraClues >= 1))) {
         return { level: 1, stats: [t1, 0, 0], provedUnique: true };
       }
-      if (giveaways >= 2 || (giveaways === 1 && (t1 <= t1Short || extraClues >= 1))) {
+      if (effGiveaways >= 2 || (effGiveaways === 1 && (t1 <= t1Short || extraClues >= 1))) {
         return { level: 2, stats: [t1, 0, 0], provedUnique: true };
       }
-      if (giveaways === 1 || (extraClues >= 1 && t1 <= t1Med)) {
+      if (effGiveaways === 1 || (extraClues >= 1 && t1 <= t1Med)) {
         return { level: 3, stats: [t1, 0, 0], provedUnique: true };
       }
       return { level: 4, stats: [t1, 0, 0], provedUnique: true };
@@ -807,7 +976,7 @@
     if (st.isSolved()) {
       if (!st.isValidCompleteSolution()) return { level: 0, stats: [t1, t2, 0], provedUnique: false };
       return {
-        level: giveaways >= 1 || extraClues >= 1 ? 4 : 5,
+        level: giveaways >= 1 || extraClues >= 1 || (scenic && obsRatio >= 0.14) ? 4 : 5,
         stats: [t1, t2, 0],
         provedUnique: true,
       };
@@ -827,7 +996,6 @@
 
       let made = false;
 
-      // Probe incident edges on TRACK cells first
       for (let eid = 0; eid < edges.length; eid++) {
         if (st.edgeVals[eid] !== UNK) continue;
         const [a, b] = edges[eid];
@@ -903,92 +1071,122 @@
     return { level: 6, stats: [t1, t2, t3], provedUnique };
   }
 
-  function levelConstraints(level, size) {
+  function levelConstraints(level, size, scenic) {
     const area = size * size;
-    const scale = size <= 6 ? 1 : 2;
+    const scale = size <= 6 ? 1 : size <= 8 ? 2 : 3;
+
+    if (scenic) {
+      // Scenic mode: avoid raw 0/size giveaway rows even on easy levels — let the scenery guide you!
+      return {
+        loLen: Math.max(12, Math.floor(area * (size >= 10 ? 0.36 : 0.38))),
+        hiLen: Math.floor(area * (size >= 10 ? 0.56 : 0.62)),
+        minEpDist: level <= 2 ? Math.max(3, Math.floor(size / 2)) : Math.max(4, Math.floor(size / 2) + 1),
+        allowCorners: level <= 2,
+        minRawZeroFull: 0,
+        maxRawZeroFull: level <= 2 ? 1 : 0,
+        minGiveaways: 0,
+        maxGiveaways: level <= 2 ? 6 : level <= 4 ? 3 : level <= 5 ? 2 : 1,
+        maxExtremes: level <= 4 ? 20 : level <= 6 ? 4 * scale : 3 * scale,
+        maxTier: level <= 3 ? 1 : level === 4 ? 2 : 3,
+      };
+    }
+
     if (level <= 2) {
       return {
         loLen: Math.max(12, Math.floor(area * 0.36)),
-        hiLen: Math.floor(area * 0.64),
+        hiLen: Math.floor(area * (size >= 10 ? 0.56 : 0.64)),
         minEpDist: size <= 6 ? 2 : 4,
         allowCorners: true,
+        minRawZeroFull: 0,
+        maxRawZeroFull: 20,
         minGiveaways: level === 1 ? 2 : 1,
-        maxGiveaways: level === 1 ? 8 : 4,
-        maxExtremes: 16,
-        extraClueChoices: level === 1 || size >= 8 ? [0, 1, 2] : [0, 1],
+        maxGiveaways: level === 1 ? 10 : 5,
+        maxExtremes: 20,
         maxTier: 1,
       };
     }
     if (level === 3) {
       return {
         loLen: Math.max(12, Math.floor(area * 0.38)),
-        hiLen: Math.floor(area * 0.64),
+        hiLen: Math.floor(area * (size >= 10 ? 0.56 : 0.64)),
         minEpDist: size <= 6 ? 3 : 4,
         allowCorners: true,
+        minRawZeroFull: 0,
+        maxRawZeroFull: 20,
         minGiveaways: 0,
-        maxGiveaways: 1,
-        maxExtremes: 16,
-        extraClueChoices: size >= 8 ? [0, 1, 2] : [0, 1],
+        maxGiveaways: 2,
+        maxExtremes: 20,
         maxTier: 1,
       };
     }
     if (level === 4) {
       return {
         loLen: Math.max(14, Math.floor(area * 0.40)),
-        hiLen: Math.floor(area * 0.64),
+        hiLen: Math.floor(area * (size >= 10 ? 0.56 : 0.64)),
         minEpDist: size <= 6 ? 3 : 5,
         allowCorners: false,
+        minRawZeroFull: 0,
+        maxRawZeroFull: 1,
         minGiveaways: 0,
         maxGiveaways: 1,
         maxExtremes: 6 * scale,
-        extraClueChoices: size >= 8 ? [0, 1, 2] : [0, 1],
         maxTier: 2,
       };
     }
     if (level === 5) {
       return {
         loLen: Math.max(14, Math.floor(area * 0.40)),
-        hiLen: Math.floor(area * 0.64),
+        hiLen: Math.floor(area * (size >= 10 ? 0.56 : 0.64)),
         minEpDist: Math.max(4, Math.floor(size / 2) + 1),
         allowCorners: false,
+        minRawZeroFull: 0,
+        maxRawZeroFull: 1,
         minGiveaways: 0,
         maxGiveaways: 1,
         maxExtremes: 4 * scale,
-        extraClueChoices: size >= 8 ? [0, 1, 2] : [0, 1],
         maxTier: 3,
       };
     }
     if (level === 6 || level === 7) {
       return {
         loLen: Math.max(14, Math.floor(area * 0.42)),
-        hiLen: Math.floor(area * 0.64),
+        hiLen: Math.floor(area * (size >= 10 ? 0.58 : 0.64)),
         minEpDist: Math.max(4, Math.floor(size / 2) + 1),
         allowCorners: false,
+        minRawZeroFull: 0,
+        maxRawZeroFull: size >= 10 ? 1 : 0,
         minGiveaways: 0,
-        maxGiveaways: 0,
-        maxExtremes: (level === 6 ? 3 : 2) * scale,
-        extraClueChoices: size >= 8 ? [0, 1] : [0],
+        maxGiveaways: size >= 10 ? 2 : 0,
+        maxExtremes: size >= 10 ? 10 : (level === 6 ? 3 : 2) * scale,
         maxTier: 3,
       };
     }
     return {
       loLen: Math.max(15, Math.floor(area * 0.42)),
-      hiLen: Math.floor(area * 0.65),
+      hiLen: Math.floor(area * (size >= 10 ? 0.58 : 0.65)),
       minEpDist: Math.max(4, Math.floor(size / 2) + 1),
       allowCorners: false,
+      minRawZeroFull: 0,
+      maxRawZeroFull: size >= 10 ? 1 : 0,
       minGiveaways: 0,
-      maxGiveaways: 0,
-      maxExtremes: (level === 8 ? 2 : 1) * scale,
-      extraClueChoices: size >= 8 && level === 8 ? [0, 1] : [0],
+      maxGiveaways: size >= 10 ? 2 : 0,
+      maxExtremes: size >= 10 ? 9 : (level === 8 ? 2 : 1) * scale,
       maxTier: 3,
     };
   }
 
   const T3_CAPS = { 5: 1, 6: 1, 7: 3, 8: 6, 9: 9, 10: 14 };
 
-  function generatePuzzle({ seed = null, size = DEFAULT_SIZE, level = 5, maxPathTries = 1200 } = {}) {
+  function generatePuzzle({
+    seed = null,
+    size = DEFAULT_SIZE,
+    level = 5,
+    scenic = false,
+    maxPathTries = 900,
+  } = {}) {
     const sz = SUPPORTED_SIZES.includes(Number(size)) ? Number(size) : DEFAULT_SIZE;
     const lvl = Math.max(1, Math.min(10, Math.round(Number(level) || 5)));
+    const isScenic = Boolean(scenic);
     const actualSeed =
       seed !== null && seed !== undefined && seed !== ""
         ? (parseInt(seed, 10) || 1)
@@ -997,12 +1195,23 @@
     const rng = makeRng(actualSeed);
     const adj = buildNeighbors(sz);
     const topo = buildEdgeTopology(sz);
-    const cfg = levelConstraints(lvl, sz);
+    const cfg = levelConstraints(lvl, sz, isScenic);
+    const tries = sz >= 10 ? Math.min(maxPathTries, 220) : maxPathTries;
+    const tStart = Date.now();
 
     let bestFallback = null;
     let bestDist = 99;
+    const landKinds = ["mountain", "trees", "cottage"];
 
-    for (let t = 0; t < maxPathTries; t++) {
+    for (let t = 0; t < tries; t++) {
+      // Soft time guard on 10x10 once a close unique puzzle is already found
+      if (sz >= 10 && bestFallback !== null) {
+        const elapsed = Date.now() - tStart;
+        if ((bestDist <= 1 && elapsed > 220) || elapsed > 450) {
+          return bestFallback;
+        }
+      }
+
       const gen = generateRandomPath(
         rng,
         sz,
@@ -1011,7 +1220,7 @@
         cfg.hiLen,
         cfg.minEpDist,
         cfg.allowCorners,
-        30
+        24
       );
       if (!gen) continue;
 
@@ -1027,20 +1236,84 @@
         colCounts[idx % sz]++;
       }
 
-      const { obstacles, waterKind } = pickWaterObstacles(rng, sz, adj, pathSet, lvl);
+      // Check raw 0/size giveaway rows BEFORE adding obstacles (especially important in Scenic mode!)
+      let rawZeroFull = 0;
+      for (let i = 0; i < sz; i++) {
+        if (rowCounts[i] === 0 || rowCounts[i] === sz) rawZeroFull++;
+        if (colCounts[i] === 0 || colCounts[i] === sz) rawZeroFull++;
+      }
+      if (rawZeroFull < cfg.minRawZeroFull || rawZeroFull > cfg.maxRawZeroFull) continue;
+
+      const initialObs = isScenic
+        ? pickScenicObstacles(rng, sz, adj, pathSet, lvl)
+        : pickClassicWater(rng, sz, adj, pathSet, lvl);
+
+      const obstacles = initialObs.obstacles.slice();
+      const kinds = new Map(initialObs.kinds);
+      const waterKind = initialObs.waterKind;
 
       const [giveaways, extremes] = countProfile(rowCounts, colCounts, sz, obstacles);
       if (giveaways < cfg.minGiveaways || giveaways > cfg.maxGiveaways) continue;
       if (extremes > cfg.maxExtremes) continue;
 
-      const interior = path.slice(1, -1);
-      rng.shuffle(interior);
+      const clueList = [start, end];
+      const clueSet = new Set(clueList);
+      let uniqueFound = false;
 
-      for (const extra of cfg.extraClueChoices) {
-        const clueList = [start, end, ...interior.slice(0, extra)];
+      // Fast logic-guided seeding for easy/gentle 10x10 puzzles:
+      // Add clues (Classic) or scenery (Scenic) onto still-unknown cells until Tier-1 / Tier-2 solves cleanly.
+      if (sz >= 10 && lvl <= 4) {
+        const allowT2 = lvl === 4;
+        const maxSteps = isScenic ? 14 : 16;
+        const maxObsCap = isScenic ? (lvl <= 2 ? 32 : 23) : 0;
+        for (let step = 0; step <= maxSteps; step++) {
+          const st = new LogicState(sz, topo, start, end, rowCounts, colCounts, clueList, obstacles);
+          const pr = st.propagate(allowT2);
+          if (!pr.ok) break;
+          if (st.isSolved() && st.isValidCompleteSolution()) {
+            uniqueFound = true;
+            break;
+          }
+          if (step === maxSteps) break;
+          const unkPath = [];
+          const unkOff = [];
+          for (let u = 0; u < sz * sz; u++) {
+            if (st.cells[u] !== UNK) continue;
+            if (pathSet.has(u) && !clueSet.has(u)) unkPath.push(u);
+            else if (!pathSet.has(u) && !kinds.has(u)) unkOff.push(u);
+          }
+          if (isScenic && unkOff.length > 0 && obstacles.length < maxObsCap) {
+            const pick = rng.choice(unkOff);
+            obstacles.push(pick);
+            kinds.set(pick, rng.choice(landKinds));
+          } else if (unkPath.length > 0) {
+            const pick = rng.choice(unkPath);
+            clueList.push(pick);
+            clueSet.add(pick);
+          } else {
+            break;
+          }
+        }
+      } else {
+        // Seed a few initial interior clues on 10x10 Classic medium/hard so MAC converges rapidly
+        if (sz >= 10 && !isScenic) {
+          const interior = path.slice(1, -1);
+          rng.shuffle(interior);
+          const initExtra = lvl <= 6 ? 4 : 3;
+          for (let i = 0; i < Math.min(initExtra, interior.length); i++) {
+            clueList.push(interior[i]);
+            clueSet.add(interior[i]);
+          }
+        }
 
-        if (cfg.maxTier === 3) {
-          const sc = countSolutions(
+        const maxRefineSteps = sz >= 10 ? 10 : sz >= 8 ? 5 : isScenic ? 4 : 1;
+        const nodeBudget = sz >= 10 ? 90 : sz >= 8 ? 220 : 400;
+
+        // Counterexample-guided uniqueness refinement:
+        // - If 2 solutions exist, place a scenic obstacle on alt\path or clue on path\alt.
+        // - If search aborts (-1) on 10x10 because too unconstrained, tighten an UNK cell.
+        for (let ref = 0; ref <= maxRefineSteps; ref++) {
+          const res = findSolutions(
             sz,
             topo,
             start,
@@ -1050,12 +1323,97 @@
             clueList,
             obstacles,
             2,
-            sz >= 8 ? 250 : 500
+            nodeBudget
           );
-          if (sc !== 1) continue;
-        }
+          if (res.count === 1) {
+            uniqueFound = true;
+            break;
+          }
+          if (ref === maxRefineSteps) break;
 
-        const { level: rated, stats, provedUnique } = ratePuzzleDifficulty(
+          if (res.count === -1 && sz >= 10) {
+            const st = new LogicState(sz, topo, start, end, rowCounts, colCounts, clueList, obstacles);
+            if (!st.propagate(true).ok) break;
+            const unkPath = [];
+            const unkOff = [];
+            for (let u = 0; u < sz * sz; u++) {
+              if (st.cells[u] !== UNK) continue;
+              if (pathSet.has(u) && !clueSet.has(u)) unkPath.push(u);
+              else if (!pathSet.has(u) && !kinds.has(u)) unkOff.push(u);
+            }
+            if (isScenic && unkOff.length > 0 && obstacles.length < 28) {
+              const pick = rng.choice(unkOff);
+              obstacles.push(pick);
+              kinds.set(pick, rng.choice(landKinds));
+            } else if (unkPath.length > 0 && clueList.length < 14) {
+              const pick = rng.choice(unkPath);
+              clueList.push(pick);
+              clueSet.add(pick);
+            } else {
+              break;
+            }
+            continue;
+          }
+
+          if (res.count !== 2) break;
+
+          // Find cells distinguishing the alternate solution from our intended path
+          const alt = res.solutions.find((sol) => {
+            for (let i = 0; i < sol.length; i++) {
+              if ((sol[i] === YES) !== pathSet.has(i)) return true;
+            }
+            return false;
+          });
+          if (!alt) break; // edge-only ambiguity on identical cell set — try another path
+
+          const altOnly = [];
+          const pathOnly = [];
+          for (let u = 0; u < sz * sz; u++) {
+            if (alt[u] === YES && !pathSet.has(u) && !kinds.has(u)) altOnly.push(u);
+            if (pathSet.has(u) && alt[u] !== YES && !clueSet.has(u)) pathOnly.push(u);
+          }
+
+          if (isScenic && altOnly.length > 0 && obstacles.length < Math.floor(sz * sz * 0.34)) {
+            const pick = rng.choice(altOnly);
+            obstacles.push(pick);
+            kinds.set(pick, rng.choice(landKinds));
+          } else if (pathOnly.length > 0 && (sz >= 8 || lvl <= 5)) {
+            const pick = rng.choice(pathOnly);
+            clueList.push(pick);
+            clueSet.add(pick);
+          } else if (altOnly.length > 0 && isScenic) {
+            const pick = rng.choice(altOnly);
+            obstacles.push(pick);
+            kinds.set(pick, rng.choice(landKinds));
+          } else {
+            break;
+          }
+        }
+      }
+
+      if (!uniqueFound) continue;
+
+      const evalMaxTier = bestFallback === null && sz >= 10 ? 3 : cfg.maxTier;
+      const { level: rated, stats, provedUnique } = ratePuzzleDifficulty(
+        sz,
+        topo,
+        start,
+        end,
+        rowCounts,
+        colCounts,
+        clueList,
+        obstacles,
+        evalMaxTier,
+        evalMaxTier === 3 ? (T3_CAPS[lvl] || 14) : 0,
+        isScenic
+      );
+      if (rated === 0) continue;
+
+      const dist = absDiff(rated, lvl);
+      if (rated !== lvl && dist >= bestDist) continue;
+
+      if (!provedUnique) {
+        const verify = countSolutions(
           sz,
           topo,
           start,
@@ -1064,60 +1422,58 @@
           colCounts,
           clueList,
           obstacles,
-          cfg.maxTier,
-          T3_CAPS[lvl] || 0
+          2,
+          500
         );
-        if (rated === 0) continue;
-
-        const dist = Math.abs(rated - lvl);
-        if (rated !== lvl && dist >= bestDist) continue;
-
-        if (!provedUnique) {
-          const sc = countSolutions(
-            sz,
-            topo,
-            start,
-            end,
-            rowCounts,
-            colCounts,
-            clueList,
-            obstacles,
-            2,
-            500
-          );
-          if (sc !== 1) continue;
-        }
-
-        const candidate = {
-          seed: actualSeed,
-          size: sz,
-          level: rated,
-          difficulty_label: DIFFICULTY_LABELS[rated],
-          logic_stats: { tier1: stats[0], tier2: stats[1], tier3: stats[2] },
-          start: idxToCoord(start, sz),
-          start_edge: startEdge,
-          end: idxToCoord(end, sz),
-          end_edge: endEdge,
-          row_counts: rowCounts,
-          col_counts: colCounts,
-          clues: clueList.map((idx) => idxToCoord(idx, sz)),
-          obstacles: obstacles.map((idx) => idxToCoord(idx, sz)),
-          water_kind: waterKind,
-          solution: path.map((idx) => idxToCoord(idx, sz)),
-        };
-
-        if (rated === lvl) return candidate;
-        bestDist = dist;
-        bestFallback = candidate;
-        break;
+        if (verify !== 1) continue;
       }
+
+      const obstacleKindsObj = {};
+      for (const idx of obstacles) {
+        const [r, c] = idxToCoord(idx, sz);
+        obstacleKindsObj[coordKey(r, c)] = kinds.get(idx) || waterKind || "pond";
+      }
+
+      const candidate = {
+        seed: actualSeed,
+        size: sz,
+        scenic: isScenic,
+        level: rated,
+        difficulty_label: DIFFICULTY_LABELS[rated],
+        logic_stats: { tier1: stats[0], tier2: stats[1], tier3: stats[2] },
+        start: idxToCoord(start, sz),
+        start_edge: startEdge,
+        end: idxToCoord(end, sz),
+        end_edge: endEdge,
+        row_counts: rowCounts,
+        col_counts: colCounts,
+        clues: clueList.map((idx) => idxToCoord(idx, sz)),
+        obstacles: obstacles.map((idx) => idxToCoord(idx, sz)),
+        obstacle_kinds: obstacleKindsObj,
+        water_kind: waterKind,
+        solution: path.map((idx) => idxToCoord(idx, sz)),
+      };
+
+      if (rated === lvl) return candidate;
+      bestDist = dist;
+      bestFallback = candidate;
     }
 
     if (bestFallback) return bestFallback;
     throw new Error(`Could not generate a unique ${sz}x${sz} level-${lvl} puzzle.`);
   }
 
-  const api = { generatePuzzle, countSolutions, buildEdgeTopology, DIFFICULTY_LABELS, SUPPORTED_SIZES };
+  function absDiff(a, b) {
+    return a > b ? a - b : b - a;
+  }
+
+  const api = {
+    generatePuzzle,
+    countSolutions,
+    buildEdgeTopology,
+    DIFFICULTY_LABELS,
+    SUPPORTED_SIZES,
+  };
   if (typeof window !== "undefined") {
     window.TraxEngine = api;
   }

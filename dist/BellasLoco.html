@@ -217,6 +217,46 @@ body {
   letter-spacing: 0.04em;
 }
 
+.scenic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1.5px solid #9ec28e;
+  background: #f2f8ea;
+  color: #295a38;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.scenic-btn:hover {
+  background: #e4f2d8;
+  border-color: #6ca667;
+}
+
+.scenic-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.scenic-btn.active {
+  background: linear-gradient(145deg, #258052 0%, #1a6643 100%);
+  border-color: #165638;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(22, 86, 56, 0.28);
+}
+
+.scenic-btn.active:hover {
+  background: linear-gradient(145deg, #207348 0%, #165a3a 100%);
+}
+
 .hud {
   display: flex;
   align-items: center;
@@ -449,7 +489,16 @@ body {
   border-top: 1px dashed #e2d3b8;
 }
 
-.size-selector,
+.size-selector {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: #f2eadb;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid #dcd0ba;
+}
+
 .play-mode-selector {
   display: inline-grid;
   grid-template-columns: 1fr 1fr;
@@ -737,6 +786,32 @@ body {
   font-size: 0.7rem;
 }
 
+.board.size-10 {
+  --cell-size: clamp(32px, 4.7vw, 48px);
+  --apron-size: clamp(20px, 2.5vw, 26px);
+  --header-size: clamp(24px, 3.1vw, 32px);
+}
+
+.board.size-10 .count-header {
+  font-size: 0.84rem;
+  margin: 2px;
+  border-radius: 7px;
+}
+
+.board.size-10 .station-tag {
+  width: 18px;
+  height: 18px;
+  font-size: 0.62rem;
+  border-width: 1.5px;
+}
+
+.board.size-10 .cell-badge {
+  font-size: 0.54rem;
+  padding: 1px 3px;
+  top: 2px;
+  left: 2px;
+}
+
 .loco-overlay {
   position: absolute;
   left: calc(var(--header-size) + var(--apron-size));
@@ -869,6 +944,21 @@ body {
 .cell.is-empty { background: var(--cell-empty); }
 .cell.is-water { background: #c7e09d; }
 .cell.is-water:hover { background: #d0e8a8; }
+.cell.is-scenery { background: #c9e29e; }
+.cell.is-scenery.alt-grass { background: #c0db93; }
+.cell.is-scenery:hover { background: #d4eba9; }
+
+.chimney-puff {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chimneyDrift 3.6s ease-out infinite;
+}
+
+@keyframes chimneyDrift {
+  0% { opacity: 0.25; transform: translate(0, 0) scale(0.75); }
+  45% { opacity: 0.72; transform: translate(3px, -5px) scale(1.05); }
+  100% { opacity: 0; transform: translate(7px, -11px) scale(1.35); }
+}
 
 .water-ripple {
   animation: waterShimmer 3.2s ease-in-out infinite;
@@ -1368,26 +1458,38 @@ body {
     width: 100%;
     justify-content: space-between;
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: 5px;
   }
 
   .brand {
-    gap: 7px;
+    gap: 5px;
     min-width: 0;
   }
 
   .brand-crest svg {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
   }
 
   .brand h1 {
-    font-size: 1.2rem;
+    font-size: 1.08rem;
     white-space: nowrap;
   }
 
   .subtitle {
     display: none;
+  }
+
+  .scenic-btn {
+    padding: 4px 7px;
+    font-size: 0.72rem;
+    gap: 3px;
+    border-radius: 8px;
+  }
+
+  .scenic-btn svg {
+    width: 13px;
+    height: 13px;
   }
 
   .diff-picker {
@@ -1396,9 +1498,9 @@ body {
   }
 
   .level-select {
-    font-size: 0.78rem;
-    padding: 5px 7px;
-    max-width: 148px;
+    font-size: 0.74rem;
+    padding: 4px 5px;
+    max-width: 120px;
   }
 
   .hud {
@@ -1460,12 +1562,12 @@ body {
 
   .size-btn,
   .play-mode-btn {
-    padding: 5px 8px;
-    font-size: 0.76rem;
+    padding: 4px 6px;
+    font-size: 0.72rem;
   }
 
   .play-mode-lives {
-    padding: 4px 7px;
+    padding: 3px 6px;
   }
 
   .topbar-actions {
@@ -1514,6 +1616,12 @@ body {
     --cell-size: min(40px, calc((100vw - 92px) / 8));
   }
 
+  .board.size-10 {
+    --header-size: 19px;
+    --apron-size: 14px;
+    --cell-size: min(33px, calc((100vw - 82px) / 10));
+  }
+
   .count-header {
     font-size: 0.88rem;
     margin: 1.5px;
@@ -1523,6 +1631,12 @@ body {
   .board.size-8 .count-header {
     font-size: 0.76rem;
     margin: 1px;
+  }
+
+  .board.size-10 .count-header {
+    font-size: 0.68rem;
+    margin: 1px;
+    border-radius: 5px;
   }
 
   .station-tag {
@@ -1536,6 +1650,12 @@ body {
     width: 15px;
     height: 15px;
     font-size: 0.56rem;
+  }
+
+  .board.size-10 .station-tag {
+    width: 13px;
+    height: 13px;
+    font-size: 0.5rem;
   }
 
   .cell-badge {
@@ -1609,6 +1729,14 @@ body {
             </div>
           </div>
 
+          <button id="btn-scenic" type="button" class="scenic-btn" aria-pressed="false" title="Toggle Scenic mode — ponds, rivers, cottages, mountains &amp; trees">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 19 L9.2 6.8 L14.6 15.8 L18.2 10.6 L22 19 Z" fill="currentColor"/>
+              <path d="M6.9 10.7 L9.2 6.8 L11.4 10.5 L10 9.8 L9.2 11 L8.2 9.8 Z" fill="#ffffff"/>
+            </svg>
+            <span>Scenic</span>
+          </button>
+
           <label class="diff-picker" aria-label="Difficulty level">
             <select id="level-select" class="level-select">
               <option value="1">1/10 · Starter</option>
@@ -1647,6 +1775,7 @@ body {
         <div class="size-selector" role="group" aria-label="Grid size">
           <button type="button" class="size-btn active" data-size="6">6 × 6</button>
           <button type="button" class="size-btn" data-size="8">8 × 8</button>
+          <button type="button" class="size-btn" data-size="10">10 × 10</button>
         </div>
 
         <div class="play-mode-selector" role="group" aria-label="Game mode">
@@ -1739,7 +1868,7 @@ body {
           <ul>
             <li>The numbers tell you <strong>how many squares</strong> in that column or row contain track (including start and exit).</li>
             <li>They turn green once you have noted all of the track squares.</li>
-            <li><strong>Rivers and ponds</strong> cannot be crossed by track.</li>
+            <li><strong>Rivers, ponds, cottages, mountains, and trees</strong> cannot be crossed by track.</li>
           </ul>
         </div>
 
@@ -1755,6 +1884,7 @@ body {
         <div class="rule-block">
           <h3>Modes &amp; Puzzle Codes</h3>
           <ul>
+            <li><strong>Scenic:</strong> Toggle the <strong>Scenic</strong> button next to Bella's Loco for countryside puzzles with ponds, cottages, mountains, and trees—more scenery on easier levels instead of blank rows.</li>
             <li><strong>3 Lives:</strong> You start with <strong>3 hearts</strong>. A wrong move loses a heart and does not appear on the board.</li>
             <li><strong>Free Play:</strong> No lives lost—place tracks freely, use either <strong>Tap</strong> mode to remove track or <strong>×</strong>, and the locomotive waits at <strong>S</strong> until your track is complete.</li>
             <li>Click the <strong>Puzzle Code</strong> in the top bar to copy it, or use the <strong>Puzzle Log</strong> to revisit recent and saved puzzles.</li>
@@ -1770,13 +1900,15 @@ body {
   <script>window.TRAX_STANDALONE = true;</script>
   <script>
 /**
- * Standalone JavaScript port of trax.py (Bella's Loco puzzle generator,
- * 6x6 & 8x8 support, river/pond obstacles, constraint-propagating uniqueness
- * verifier, and 1-10 human-logic difficulty rater).
+ * Standalone JavaScript puzzle engine for Bella's Loco:
+ * - Supports 6x6, 8x8, and 10x10 grids
+ * - Classic mode (occasional ponds/rivers) & Scenic mode (ponds, rivers, cottages, mountains, pine woods)
+ * - Fast constraint-propagating uniqueness verifier with counterexample-guided obstacle/clue refinement
+ * - 1-10 human-logic difficulty rater
  */
 (() => {
   const DEFAULT_SIZE = 6;
-  const SUPPORTED_SIZES = [6, 8];
+  const SUPPORTED_SIZES = [6, 8, 10];
   const DIRS = [
     [-1, 0],
     [1, 0],
@@ -1831,6 +1963,10 @@ body {
 
   function idxToCoord(idx, size) {
     return [Math.floor(idx / size), idx % size];
+  }
+
+  function coordKey(r, c) {
+    return `${r},${c}`;
   }
 
   function manhattan(a, b, size) {
@@ -1899,10 +2035,10 @@ body {
     return [giveaways, extremes];
   }
 
-  function pickWaterObstacles(rng, size, adj, pathSet, level) {
-    const chance = size >= 8 ? 0.55 : level <= 6 ? 0.5 : 0.38;
+  function pickClassicWater(rng, size, adj, pathSet, level) {
+    const chance = size >= 10 ? 0.65 : size >= 8 ? 0.55 : level <= 6 ? 0.5 : 0.38;
     if (rng.random() >= chance) {
-      return { obstacles: [], waterKind: null };
+      return { obstacles: [], kinds: new Map(), waterKind: null };
     }
 
     const total = size * size;
@@ -1919,11 +2055,12 @@ body {
         borderFree.push(idx);
       }
     }
-    if (free.length === 0) return { obstacles: [], waterKind: null };
+    if (free.length === 0) return { obstacles: [], kinds: new Map(), waterKind: null };
 
     const wantRiver = rng.random() < 0.52;
+    const kinds = new Map();
     if (wantRiver && borderFree.length > 0) {
-      const targetLen = size <= 6 ? rng.randInt(2, 4) : rng.randInt(3, 6);
+      const targetLen = size <= 6 ? rng.randInt(2, 4) : size <= 8 ? rng.randInt(3, 6) : rng.randInt(4, 8);
       const start = rng.choice(borderFree);
       const waterSet = new Set([start]);
       let curr = start;
@@ -1938,10 +2075,12 @@ body {
         curr = nxt;
       }
       const list = Array.from(waterSet);
-      return { obstacles: list, waterKind: list.length >= 2 ? "river" : "pond" };
+      const wk = list.length >= 2 ? "river" : "pond";
+      for (const idx of list) kinds.set(idx, wk);
+      return { obstacles: list, kinds, waterKind: wk };
     }
 
-    const targetLen = size <= 6 ? rng.randInt(1, 3) : rng.randInt(2, 4);
+    const targetLen = size <= 6 ? rng.randInt(1, 3) : size <= 8 ? rng.randInt(2, 4) : rng.randInt(3, 5);
     const start = rng.choice(free);
     const waterSet = new Set([start]);
     for (let step = 1; step < targetLen; step++) {
@@ -1954,7 +2093,136 @@ body {
       if (frontier.length === 0) break;
       waterSet.add(rng.choice(frontier));
     }
-    return { obstacles: Array.from(waterSet), waterKind: "pond" };
+    const list = Array.from(waterSet);
+    for (const idx of list) kinds.set(idx, "pond");
+    return { obstacles: list, kinds, waterKind: "pond" };
+  }
+
+  function scenicBudget(size, level) {
+    // More scenic obstacles on easier levels (replacing 0/N giveaway rows),
+    // tapering down gracefully on harder levels while still keeping scenery on 8x8 and 10x10.
+    if (size <= 6) {
+      if (level <= 2) return [6, 9];
+      if (level <= 4) return [4, 7];
+      if (level <= 6) return [3, 5];
+      if (level <= 8) return [2, 4];
+      return [1, 3];
+    }
+    if (size <= 8) {
+      if (level <= 2) return [12, 17];
+      if (level <= 4) return [9, 14];
+      if (level <= 6) return [6, 10];
+      if (level <= 8) return [4, 8];
+      return [3, 6];
+    }
+    // 10x10: generous room for picturesque countryside even on Hard/Fiendish!
+    if (level <= 2) return [24, 30];
+    if (level <= 4) return [15, 21];
+    if (level <= 6) return [11, 16];
+    if (level <= 8) return [8, 13];
+    return [6, 10];
+  }
+
+  function pickScenicObstacles(rng, size, adj, pathSet, level) {
+    const total = size * size;
+    const free = [];
+    const isFree = new Uint8Array(total);
+    const borderFree = [];
+    for (let idx = 0; idx < total; idx++) {
+      if (pathSet.has(idx)) continue;
+      free.push(idx);
+      isFree[idx] = 1;
+      const r = Math.floor(idx / size);
+      const c = idx % size;
+      if (r === 0 || r === size - 1 || c === 0 || c === size - 1) {
+        borderFree.push(idx);
+      }
+    }
+    if (free.length === 0) return { obstacles: [], kinds: new Map(), waterKind: null };
+
+    const [minObs, maxObs] = scenicBudget(size, level);
+    const targetObs = Math.min(free.length - 1, rng.randInt(minObs, maxObs));
+    if (targetObs <= 0) return { obstacles: [], kinds: new Map(), waterKind: null };
+
+    const used = new Set();
+    const kinds = new Map();
+    let waterKind = null;
+
+    function growCluster(kind, wantLen, preferBorder = false) {
+      const pool = (preferBorder ? borderFree : free).filter((x) => !used.has(x));
+      if (pool.length === 0) return 0;
+      const start = rng.choice(pool);
+      const cluster = [start];
+      used.add(start);
+      kinds.set(start, kind);
+      let curr = start;
+
+      for (let step = 1; step < wantLen && used.size < targetObs; step++) {
+        let cands;
+        if (kind === "river") {
+          cands = adj[curr].filter((nb) => isFree[nb] && !used.has(nb));
+          const nonClump = cands.filter(
+            (nb) => adj[nb].reduce((acc, nn) => acc + (kinds.get(nn) === "river" ? 1 : 0), 0) === 1
+          );
+          if (nonClump.length > 0) cands = nonClump;
+        } else {
+          cands = [];
+          for (const cell of cluster) {
+            for (const nb of adj[cell]) {
+              if (isFree[nb] && !used.has(nb)) cands.push(nb);
+            }
+          }
+        }
+        if (cands.length === 0) break;
+        const nxt = rng.choice(cands);
+        cluster.push(nxt);
+        used.add(nxt);
+        kinds.set(nxt, kind);
+        curr = nxt;
+      }
+      return cluster.length;
+    }
+
+    // 1. Place one water feature (pond or river) if budget allows
+    if (targetObs >= 2 && rng.random() < 0.78) {
+      const wantRiver = borderFree.length > 0 && rng.random() < 0.48;
+      const wLen = Math.min(
+        targetObs,
+        wantRiver
+          ? rng.randInt(2, size >= 10 ? 6 : size >= 8 ? 5 : 3)
+          : rng.randInt(2, size >= 10 ? 4 : 3)
+      );
+      const placed = growCluster(wantRiver ? "river" : "pond", wLen, wantRiver);
+      if (placed > 0) {
+        if (wantRiver && placed === 1) {
+          for (const [k, v] of kinds.entries()) {
+            if (v === "river") kinds.set(k, "pond");
+          }
+          waterKind = "pond";
+        } else {
+          waterKind = wantRiver ? "river" : "pond";
+        }
+      }
+    }
+
+    // 2. Fill remaining scenic budget with mountains, pine groves, and cozy cottages
+    const landKinds = ["mountain", "trees", "cottage"];
+    let guard = 0;
+    while (used.size < targetObs && guard < 40) {
+      guard++;
+      const rem = targetObs - used.size;
+      const kind = rng.choice(landKinds);
+      const wantLen =
+        kind === "cottage"
+          ? 1
+          : kind === "mountain"
+            ? Math.min(rem, rng.randInt(1, size >= 8 ? 3 : 2))
+            : Math.min(rem, rng.randInt(1, size >= 8 ? 3 : 2));
+      const placed = growCluster(kind, wantLen, false);
+      if (placed === 0) break;
+    }
+
+    return { obstacles: Array.from(used), kinds, waterKind };
   }
 
   function generateRandomPath(rng, size, adj, loLen, hiLen, minEpDist, allowCorners, maxAttempts) {
@@ -1966,7 +2234,7 @@ body {
     }
 
     const total = size * size;
-    const stepLimit = size <= 6 ? 350 : 700;
+    const stepLimit = size <= 6 ? 350 : size <= 8 ? 700 : 1400;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const [start, startEdge] = rng.choice(borders);
       const path = [start];
@@ -1984,7 +2252,7 @@ body {
           edgeLookup.has(curr) &&
           manhattan(start, curr, size) >= minEpDist
         ) {
-          if (path.length >= hiLen || rng.random() < 0.3) {
+          if (path.length >= hiLen || rng.random() < 0.28) {
             return path.slice();
           }
         }
@@ -2465,7 +2733,7 @@ body {
     }
   }
 
-  function countSolutions(
+  function findSolutions(
     size,
     topo,
     start,
@@ -2478,12 +2746,12 @@ body {
     maxNodes = 500
   ) {
     const root = new LogicState(size, topo, start, end, rowCounts, colCounts, clueList, obstacles);
-    let solutions = 0;
+    const foundCells = [];
     let nodes = 0;
     let aborted = false;
 
     function search(st) {
-      if (solutions >= limit || aborted) return;
+      if (foundCells.length >= limit || aborted) return;
       nodes++;
       if (maxNodes !== null && nodes > maxNodes) {
         aborted = true;
@@ -2491,7 +2759,9 @@ body {
       }
       if (!st.propagate(true).ok) return;
       if (st.isSolved()) {
-        if (st.isValidCompleteSolution()) solutions++;
+        if (st.isValidCompleteSolution()) {
+          foundCells.push(st.cells.slice());
+        }
         return;
       }
 
@@ -2510,7 +2780,7 @@ body {
         for (const val of [YES, NO]) {
           const child = st.clone();
           if (child.setEdge(branchEdge, val) >= 0) search(child);
-          if (solutions >= limit || aborted) return;
+          if (foundCells.length >= limit || aborted) return;
         }
         return;
       }
@@ -2526,12 +2796,27 @@ body {
       for (const val of [YES, NO]) {
         const child = st.clone();
         if (child.setCell(branchCell, val) >= 0) search(child);
-        if (solutions >= limit || aborted) return;
+        if (foundCells.length >= limit || aborted) return;
       }
     }
 
     search(root);
-    return aborted ? -1 : solutions;
+    return { count: aborted ? -1 : foundCells.length, solutions: foundCells };
+  }
+
+  function countSolutions(
+    size,
+    topo,
+    start,
+    end,
+    rowCounts,
+    colCounts,
+    clueList,
+    obstacles = [],
+    limit = 2,
+    maxNodes = 500
+  ) {
+    return findSolutions(size, topo, start, end, rowCounts, colCounts, clueList, obstacles, limit, maxNodes).count;
   }
 
   function ratePuzzleDifficulty(
@@ -2544,26 +2829,40 @@ body {
     clueList,
     obstacles = [],
     maxTier = 3,
-    maxT3 = 36
+    maxT3 = 36,
+    scenic = false
   ) {
     const st = new LogicState(size, topo, start, end, rowCounts, colCounts, clueList, obstacles);
     const [giveaways] = countProfile(rowCounts, colCounts, size, obstacles);
     const extraClues = Math.max(0, clueList.length - 2);
-    const t1Short = size <= 6 ? 3 : 5;
-    const t1Med = size <= 6 ? 4 : 7;
+    const obsRatio = obstacles.length / (size * size);
+    const t1Short = size <= 6 ? 3 : size <= 8 ? 5 : 7;
+    const t1Med = size <= 6 ? 4 : size <= 8 ? 7 : 10;
 
     const r1 = st.propagate(false);
     let t1 = r1.t1;
     if (!r1.ok) return { level: 0, stats: [t1, 0, 0], provedUnique: false };
     if (st.isSolved()) {
       if (!st.isValidCompleteSolution()) return { level: 0, stats: [t1, 0, 0], provedUnique: false };
-      if (giveaways >= 3 || (giveaways >= 2 && (t1 <= t1Short || extraClues >= 1))) {
+      if (scenic) {
+        // In Scenic mode, grade Tier-1 levels smoothly by scenery density & wave depth (not 0/N rows!)
+        const hiObs = size >= 10 ? 0.25 : size >= 8 ? 0.22 : 0.20;
+        const midObs = size >= 10 ? 0.19 : size >= 8 ? 0.16 : 0.15;
+        const loObs = size >= 10 ? 0.14 : size >= 8 ? 0.11 : 0.10;
+        if (obsRatio >= hiObs || t1 <= t1Short) return { level: 1, stats: [t1, 0, 0], provedUnique: true };
+        if (obsRatio >= midObs || t1 <= t1Med) return { level: 2, stats: [t1, 0, 0], provedUnique: true };
+        if (obsRatio >= loObs || extraClues >= 1) return { level: 3, stats: [t1, 0, 0], provedUnique: true };
+        return { level: 4, stats: [t1, 0, 0], provedUnique: true };
+      }
+      const clueBonus = size >= 10 ? Math.floor(extraClues / 3) : 0;
+      const effGiveaways = giveaways + clueBonus;
+      if (effGiveaways >= 3 || (effGiveaways >= 2 && (t1 <= t1Short || extraClues >= 1))) {
         return { level: 1, stats: [t1, 0, 0], provedUnique: true };
       }
-      if (giveaways >= 2 || (giveaways === 1 && (t1 <= t1Short || extraClues >= 1))) {
+      if (effGiveaways >= 2 || (effGiveaways === 1 && (t1 <= t1Short || extraClues >= 1))) {
         return { level: 2, stats: [t1, 0, 0], provedUnique: true };
       }
-      if (giveaways === 1 || (extraClues >= 1 && t1 <= t1Med)) {
+      if (effGiveaways === 1 || (extraClues >= 1 && t1 <= t1Med)) {
         return { level: 3, stats: [t1, 0, 0], provedUnique: true };
       }
       return { level: 4, stats: [t1, 0, 0], provedUnique: true };
@@ -2578,7 +2877,7 @@ body {
     if (st.isSolved()) {
       if (!st.isValidCompleteSolution()) return { level: 0, stats: [t1, t2, 0], provedUnique: false };
       return {
-        level: giveaways >= 1 || extraClues >= 1 ? 4 : 5,
+        level: giveaways >= 1 || extraClues >= 1 || (scenic && obsRatio >= 0.14) ? 4 : 5,
         stats: [t1, t2, 0],
         provedUnique: true,
       };
@@ -2598,7 +2897,6 @@ body {
 
       let made = false;
 
-      // Probe incident edges on TRACK cells first
       for (let eid = 0; eid < edges.length; eid++) {
         if (st.edgeVals[eid] !== UNK) continue;
         const [a, b] = edges[eid];
@@ -2674,92 +2972,122 @@ body {
     return { level: 6, stats: [t1, t2, t3], provedUnique };
   }
 
-  function levelConstraints(level, size) {
+  function levelConstraints(level, size, scenic) {
     const area = size * size;
-    const scale = size <= 6 ? 1 : 2;
+    const scale = size <= 6 ? 1 : size <= 8 ? 2 : 3;
+
+    if (scenic) {
+      // Scenic mode: avoid raw 0/size giveaway rows even on easy levels — let the scenery guide you!
+      return {
+        loLen: Math.max(12, Math.floor(area * (size >= 10 ? 0.36 : 0.38))),
+        hiLen: Math.floor(area * (size >= 10 ? 0.56 : 0.62)),
+        minEpDist: level <= 2 ? Math.max(3, Math.floor(size / 2)) : Math.max(4, Math.floor(size / 2) + 1),
+        allowCorners: level <= 2,
+        minRawZeroFull: 0,
+        maxRawZeroFull: level <= 2 ? 1 : 0,
+        minGiveaways: 0,
+        maxGiveaways: level <= 2 ? 6 : level <= 4 ? 3 : level <= 5 ? 2 : 1,
+        maxExtremes: level <= 4 ? 20 : level <= 6 ? 4 * scale : 3 * scale,
+        maxTier: level <= 3 ? 1 : level === 4 ? 2 : 3,
+      };
+    }
+
     if (level <= 2) {
       return {
         loLen: Math.max(12, Math.floor(area * 0.36)),
-        hiLen: Math.floor(area * 0.64),
+        hiLen: Math.floor(area * (size >= 10 ? 0.56 : 0.64)),
         minEpDist: size <= 6 ? 2 : 4,
         allowCorners: true,
+        minRawZeroFull: 0,
+        maxRawZeroFull: 20,
         minGiveaways: level === 1 ? 2 : 1,
-        maxGiveaways: level === 1 ? 8 : 4,
-        maxExtremes: 16,
-        extraClueChoices: level === 1 || size >= 8 ? [0, 1, 2] : [0, 1],
+        maxGiveaways: level === 1 ? 10 : 5,
+        maxExtremes: 20,
         maxTier: 1,
       };
     }
     if (level === 3) {
       return {
         loLen: Math.max(12, Math.floor(area * 0.38)),
-        hiLen: Math.floor(area * 0.64),
+        hiLen: Math.floor(area * (size >= 10 ? 0.56 : 0.64)),
         minEpDist: size <= 6 ? 3 : 4,
         allowCorners: true,
+        minRawZeroFull: 0,
+        maxRawZeroFull: 20,
         minGiveaways: 0,
-        maxGiveaways: 1,
-        maxExtremes: 16,
-        extraClueChoices: size >= 8 ? [0, 1, 2] : [0, 1],
+        maxGiveaways: 2,
+        maxExtremes: 20,
         maxTier: 1,
       };
     }
     if (level === 4) {
       return {
         loLen: Math.max(14, Math.floor(area * 0.40)),
-        hiLen: Math.floor(area * 0.64),
+        hiLen: Math.floor(area * (size >= 10 ? 0.56 : 0.64)),
         minEpDist: size <= 6 ? 3 : 5,
         allowCorners: false,
+        minRawZeroFull: 0,
+        maxRawZeroFull: 1,
         minGiveaways: 0,
         maxGiveaways: 1,
         maxExtremes: 6 * scale,
-        extraClueChoices: size >= 8 ? [0, 1, 2] : [0, 1],
         maxTier: 2,
       };
     }
     if (level === 5) {
       return {
         loLen: Math.max(14, Math.floor(area * 0.40)),
-        hiLen: Math.floor(area * 0.64),
+        hiLen: Math.floor(area * (size >= 10 ? 0.56 : 0.64)),
         minEpDist: Math.max(4, Math.floor(size / 2) + 1),
         allowCorners: false,
+        minRawZeroFull: 0,
+        maxRawZeroFull: 1,
         minGiveaways: 0,
         maxGiveaways: 1,
         maxExtremes: 4 * scale,
-        extraClueChoices: size >= 8 ? [0, 1, 2] : [0, 1],
         maxTier: 3,
       };
     }
     if (level === 6 || level === 7) {
       return {
         loLen: Math.max(14, Math.floor(area * 0.42)),
-        hiLen: Math.floor(area * 0.64),
+        hiLen: Math.floor(area * (size >= 10 ? 0.58 : 0.64)),
         minEpDist: Math.max(4, Math.floor(size / 2) + 1),
         allowCorners: false,
+        minRawZeroFull: 0,
+        maxRawZeroFull: size >= 10 ? 1 : 0,
         minGiveaways: 0,
-        maxGiveaways: 0,
-        maxExtremes: (level === 6 ? 3 : 2) * scale,
-        extraClueChoices: size >= 8 ? [0, 1] : [0],
+        maxGiveaways: size >= 10 ? 2 : 0,
+        maxExtremes: size >= 10 ? 10 : (level === 6 ? 3 : 2) * scale,
         maxTier: 3,
       };
     }
     return {
       loLen: Math.max(15, Math.floor(area * 0.42)),
-      hiLen: Math.floor(area * 0.65),
+      hiLen: Math.floor(area * (size >= 10 ? 0.58 : 0.65)),
       minEpDist: Math.max(4, Math.floor(size / 2) + 1),
       allowCorners: false,
+      minRawZeroFull: 0,
+      maxRawZeroFull: size >= 10 ? 1 : 0,
       minGiveaways: 0,
-      maxGiveaways: 0,
-      maxExtremes: (level === 8 ? 2 : 1) * scale,
-      extraClueChoices: size >= 8 && level === 8 ? [0, 1] : [0],
+      maxGiveaways: size >= 10 ? 2 : 0,
+      maxExtremes: size >= 10 ? 9 : (level === 8 ? 2 : 1) * scale,
       maxTier: 3,
     };
   }
 
   const T3_CAPS = { 5: 1, 6: 1, 7: 3, 8: 6, 9: 9, 10: 14 };
 
-  function generatePuzzle({ seed = null, size = DEFAULT_SIZE, level = 5, maxPathTries = 1200 } = {}) {
+  function generatePuzzle({
+    seed = null,
+    size = DEFAULT_SIZE,
+    level = 5,
+    scenic = false,
+    maxPathTries = 900,
+  } = {}) {
     const sz = SUPPORTED_SIZES.includes(Number(size)) ? Number(size) : DEFAULT_SIZE;
     const lvl = Math.max(1, Math.min(10, Math.round(Number(level) || 5)));
+    const isScenic = Boolean(scenic);
     const actualSeed =
       seed !== null && seed !== undefined && seed !== ""
         ? (parseInt(seed, 10) || 1)
@@ -2768,12 +3096,23 @@ body {
     const rng = makeRng(actualSeed);
     const adj = buildNeighbors(sz);
     const topo = buildEdgeTopology(sz);
-    const cfg = levelConstraints(lvl, sz);
+    const cfg = levelConstraints(lvl, sz, isScenic);
+    const tries = sz >= 10 ? Math.min(maxPathTries, 220) : maxPathTries;
+    const tStart = Date.now();
 
     let bestFallback = null;
     let bestDist = 99;
+    const landKinds = ["mountain", "trees", "cottage"];
 
-    for (let t = 0; t < maxPathTries; t++) {
+    for (let t = 0; t < tries; t++) {
+      // Soft time guard on 10x10 once a close unique puzzle is already found
+      if (sz >= 10 && bestFallback !== null) {
+        const elapsed = Date.now() - tStart;
+        if ((bestDist <= 1 && elapsed > 220) || elapsed > 450) {
+          return bestFallback;
+        }
+      }
+
       const gen = generateRandomPath(
         rng,
         sz,
@@ -2782,7 +3121,7 @@ body {
         cfg.hiLen,
         cfg.minEpDist,
         cfg.allowCorners,
-        30
+        24
       );
       if (!gen) continue;
 
@@ -2798,20 +3137,84 @@ body {
         colCounts[idx % sz]++;
       }
 
-      const { obstacles, waterKind } = pickWaterObstacles(rng, sz, adj, pathSet, lvl);
+      // Check raw 0/size giveaway rows BEFORE adding obstacles (especially important in Scenic mode!)
+      let rawZeroFull = 0;
+      for (let i = 0; i < sz; i++) {
+        if (rowCounts[i] === 0 || rowCounts[i] === sz) rawZeroFull++;
+        if (colCounts[i] === 0 || colCounts[i] === sz) rawZeroFull++;
+      }
+      if (rawZeroFull < cfg.minRawZeroFull || rawZeroFull > cfg.maxRawZeroFull) continue;
+
+      const initialObs = isScenic
+        ? pickScenicObstacles(rng, sz, adj, pathSet, lvl)
+        : pickClassicWater(rng, sz, adj, pathSet, lvl);
+
+      const obstacles = initialObs.obstacles.slice();
+      const kinds = new Map(initialObs.kinds);
+      const waterKind = initialObs.waterKind;
 
       const [giveaways, extremes] = countProfile(rowCounts, colCounts, sz, obstacles);
       if (giveaways < cfg.minGiveaways || giveaways > cfg.maxGiveaways) continue;
       if (extremes > cfg.maxExtremes) continue;
 
-      const interior = path.slice(1, -1);
-      rng.shuffle(interior);
+      const clueList = [start, end];
+      const clueSet = new Set(clueList);
+      let uniqueFound = false;
 
-      for (const extra of cfg.extraClueChoices) {
-        const clueList = [start, end, ...interior.slice(0, extra)];
+      // Fast logic-guided seeding for easy/gentle 10x10 puzzles:
+      // Add clues (Classic) or scenery (Scenic) onto still-unknown cells until Tier-1 / Tier-2 solves cleanly.
+      if (sz >= 10 && lvl <= 4) {
+        const allowT2 = lvl === 4;
+        const maxSteps = isScenic ? 14 : 16;
+        const maxObsCap = isScenic ? (lvl <= 2 ? 32 : 23) : 0;
+        for (let step = 0; step <= maxSteps; step++) {
+          const st = new LogicState(sz, topo, start, end, rowCounts, colCounts, clueList, obstacles);
+          const pr = st.propagate(allowT2);
+          if (!pr.ok) break;
+          if (st.isSolved() && st.isValidCompleteSolution()) {
+            uniqueFound = true;
+            break;
+          }
+          if (step === maxSteps) break;
+          const unkPath = [];
+          const unkOff = [];
+          for (let u = 0; u < sz * sz; u++) {
+            if (st.cells[u] !== UNK) continue;
+            if (pathSet.has(u) && !clueSet.has(u)) unkPath.push(u);
+            else if (!pathSet.has(u) && !kinds.has(u)) unkOff.push(u);
+          }
+          if (isScenic && unkOff.length > 0 && obstacles.length < maxObsCap) {
+            const pick = rng.choice(unkOff);
+            obstacles.push(pick);
+            kinds.set(pick, rng.choice(landKinds));
+          } else if (unkPath.length > 0) {
+            const pick = rng.choice(unkPath);
+            clueList.push(pick);
+            clueSet.add(pick);
+          } else {
+            break;
+          }
+        }
+      } else {
+        // Seed a few initial interior clues on 10x10 Classic medium/hard so MAC converges rapidly
+        if (sz >= 10 && !isScenic) {
+          const interior = path.slice(1, -1);
+          rng.shuffle(interior);
+          const initExtra = lvl <= 6 ? 4 : 3;
+          for (let i = 0; i < Math.min(initExtra, interior.length); i++) {
+            clueList.push(interior[i]);
+            clueSet.add(interior[i]);
+          }
+        }
 
-        if (cfg.maxTier === 3) {
-          const sc = countSolutions(
+        const maxRefineSteps = sz >= 10 ? 10 : sz >= 8 ? 5 : isScenic ? 4 : 1;
+        const nodeBudget = sz >= 10 ? 90 : sz >= 8 ? 220 : 400;
+
+        // Counterexample-guided uniqueness refinement:
+        // - If 2 solutions exist, place a scenic obstacle on alt\path or clue on path\alt.
+        // - If search aborts (-1) on 10x10 because too unconstrained, tighten an UNK cell.
+        for (let ref = 0; ref <= maxRefineSteps; ref++) {
+          const res = findSolutions(
             sz,
             topo,
             start,
@@ -2821,12 +3224,97 @@ body {
             clueList,
             obstacles,
             2,
-            sz >= 8 ? 250 : 500
+            nodeBudget
           );
-          if (sc !== 1) continue;
-        }
+          if (res.count === 1) {
+            uniqueFound = true;
+            break;
+          }
+          if (ref === maxRefineSteps) break;
 
-        const { level: rated, stats, provedUnique } = ratePuzzleDifficulty(
+          if (res.count === -1 && sz >= 10) {
+            const st = new LogicState(sz, topo, start, end, rowCounts, colCounts, clueList, obstacles);
+            if (!st.propagate(true).ok) break;
+            const unkPath = [];
+            const unkOff = [];
+            for (let u = 0; u < sz * sz; u++) {
+              if (st.cells[u] !== UNK) continue;
+              if (pathSet.has(u) && !clueSet.has(u)) unkPath.push(u);
+              else if (!pathSet.has(u) && !kinds.has(u)) unkOff.push(u);
+            }
+            if (isScenic && unkOff.length > 0 && obstacles.length < 28) {
+              const pick = rng.choice(unkOff);
+              obstacles.push(pick);
+              kinds.set(pick, rng.choice(landKinds));
+            } else if (unkPath.length > 0 && clueList.length < 14) {
+              const pick = rng.choice(unkPath);
+              clueList.push(pick);
+              clueSet.add(pick);
+            } else {
+              break;
+            }
+            continue;
+          }
+
+          if (res.count !== 2) break;
+
+          // Find cells distinguishing the alternate solution from our intended path
+          const alt = res.solutions.find((sol) => {
+            for (let i = 0; i < sol.length; i++) {
+              if ((sol[i] === YES) !== pathSet.has(i)) return true;
+            }
+            return false;
+          });
+          if (!alt) break; // edge-only ambiguity on identical cell set — try another path
+
+          const altOnly = [];
+          const pathOnly = [];
+          for (let u = 0; u < sz * sz; u++) {
+            if (alt[u] === YES && !pathSet.has(u) && !kinds.has(u)) altOnly.push(u);
+            if (pathSet.has(u) && alt[u] !== YES && !clueSet.has(u)) pathOnly.push(u);
+          }
+
+          if (isScenic && altOnly.length > 0 && obstacles.length < Math.floor(sz * sz * 0.34)) {
+            const pick = rng.choice(altOnly);
+            obstacles.push(pick);
+            kinds.set(pick, rng.choice(landKinds));
+          } else if (pathOnly.length > 0 && (sz >= 8 || lvl <= 5)) {
+            const pick = rng.choice(pathOnly);
+            clueList.push(pick);
+            clueSet.add(pick);
+          } else if (altOnly.length > 0 && isScenic) {
+            const pick = rng.choice(altOnly);
+            obstacles.push(pick);
+            kinds.set(pick, rng.choice(landKinds));
+          } else {
+            break;
+          }
+        }
+      }
+
+      if (!uniqueFound) continue;
+
+      const evalMaxTier = bestFallback === null && sz >= 10 ? 3 : cfg.maxTier;
+      const { level: rated, stats, provedUnique } = ratePuzzleDifficulty(
+        sz,
+        topo,
+        start,
+        end,
+        rowCounts,
+        colCounts,
+        clueList,
+        obstacles,
+        evalMaxTier,
+        evalMaxTier === 3 ? (T3_CAPS[lvl] || 14) : 0,
+        isScenic
+      );
+      if (rated === 0) continue;
+
+      const dist = absDiff(rated, lvl);
+      if (rated !== lvl && dist >= bestDist) continue;
+
+      if (!provedUnique) {
+        const verify = countSolutions(
           sz,
           topo,
           start,
@@ -2835,60 +3323,58 @@ body {
           colCounts,
           clueList,
           obstacles,
-          cfg.maxTier,
-          T3_CAPS[lvl] || 0
+          2,
+          500
         );
-        if (rated === 0) continue;
-
-        const dist = Math.abs(rated - lvl);
-        if (rated !== lvl && dist >= bestDist) continue;
-
-        if (!provedUnique) {
-          const sc = countSolutions(
-            sz,
-            topo,
-            start,
-            end,
-            rowCounts,
-            colCounts,
-            clueList,
-            obstacles,
-            2,
-            500
-          );
-          if (sc !== 1) continue;
-        }
-
-        const candidate = {
-          seed: actualSeed,
-          size: sz,
-          level: rated,
-          difficulty_label: DIFFICULTY_LABELS[rated],
-          logic_stats: { tier1: stats[0], tier2: stats[1], tier3: stats[2] },
-          start: idxToCoord(start, sz),
-          start_edge: startEdge,
-          end: idxToCoord(end, sz),
-          end_edge: endEdge,
-          row_counts: rowCounts,
-          col_counts: colCounts,
-          clues: clueList.map((idx) => idxToCoord(idx, sz)),
-          obstacles: obstacles.map((idx) => idxToCoord(idx, sz)),
-          water_kind: waterKind,
-          solution: path.map((idx) => idxToCoord(idx, sz)),
-        };
-
-        if (rated === lvl) return candidate;
-        bestDist = dist;
-        bestFallback = candidate;
-        break;
+        if (verify !== 1) continue;
       }
+
+      const obstacleKindsObj = {};
+      for (const idx of obstacles) {
+        const [r, c] = idxToCoord(idx, sz);
+        obstacleKindsObj[coordKey(r, c)] = kinds.get(idx) || waterKind || "pond";
+      }
+
+      const candidate = {
+        seed: actualSeed,
+        size: sz,
+        scenic: isScenic,
+        level: rated,
+        difficulty_label: DIFFICULTY_LABELS[rated],
+        logic_stats: { tier1: stats[0], tier2: stats[1], tier3: stats[2] },
+        start: idxToCoord(start, sz),
+        start_edge: startEdge,
+        end: idxToCoord(end, sz),
+        end_edge: endEdge,
+        row_counts: rowCounts,
+        col_counts: colCounts,
+        clues: clueList.map((idx) => idxToCoord(idx, sz)),
+        obstacles: obstacles.map((idx) => idxToCoord(idx, sz)),
+        obstacle_kinds: obstacleKindsObj,
+        water_kind: waterKind,
+        solution: path.map((idx) => idxToCoord(idx, sz)),
+      };
+
+      if (rated === lvl) return candidate;
+      bestDist = dist;
+      bestFallback = candidate;
     }
 
     if (bestFallback) return bestFallback;
     throw new Error(`Could not generate a unique ${sz}x${sz} level-${lvl} puzzle.`);
   }
 
-  const api = { generatePuzzle, countSolutions, buildEdgeTopology, DIFFICULTY_LABELS, SUPPORTED_SIZES };
+  function absDiff(a, b) {
+    return a > b ? a - b : b - a;
+  }
+
+  const api = {
+    generatePuzzle,
+    countSolutions,
+    buildEdgeTopology,
+    DIFFICULTY_LABELS,
+    SUPPORTED_SIZES,
+  };
   if (typeof window !== "undefined") {
     window.TraxEngine = api;
   }
@@ -2929,6 +3415,7 @@ body {
 
   const boardEl = document.getElementById("board");
   const livesEl = document.getElementById("lives");
+  const scenicBtnEl = document.getElementById("btn-scenic");
   const levelSelectEl = document.getElementById("level-select");
   const seedDisplayEl = document.getElementById("seed-display");
   const bookmarkBtnEl = document.getElementById("btn-bookmark");
@@ -2954,9 +3441,15 @@ body {
   const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
 
   const PLAY_MODE_KEY = "bellasLoco.playMode.v1";
+  const SCENIC_MODE_KEY = "bellasLoco.scenic.v1";
+  const VALID_SIZES = [6, 8, 10];
   let state = null;
   let currentLevel = 5;
   let currentSize = 6;
+  let scenicMode = false;
+  try {
+    scenicMode = localStorage.getItem(SCENIC_MODE_KEY) === "1";
+  } catch (_) {}
   let playMode = "lives"; // "lives" | "free"
   try {
     const savedMode = localStorage.getItem(PLAY_MODE_KEY);
@@ -2972,6 +3465,13 @@ body {
     const modeYBtn = document.querySelector('.mode-btn[data-mode="y"]');
     const modeXBtn = document.querySelector('.mode-btn[data-mode="x"]');
     const freeBtn = document.querySelector('.play-mode-btn[data-play-mode="free"]');
+
+    if (scenicBtnEl) {
+      const verb = isTouchUI ? "Tap" : "Click";
+      scenicBtnEl.title = scenicMode
+        ? `Scenic mode ON (ponds, cottages, mountains & trees) — ${verb.toLowerCase()} for Classic`
+        : `Scenic mode OFF — ${verb.toLowerCase()} for countryside puzzles with cottages, mountains & trees`;
+    }
 
     if (isTouchUI) {
       if (modeYBtn) {
@@ -3404,7 +3904,8 @@ body {
     const size = Number(raw.size);
     const level = Number(raw.level);
     const seed = Number(raw.seed);
-    if ((size !== 6 && size !== 8) || !Number.isInteger(level) || level < 1 || level > 10) {
+    const scenic = Boolean(raw.scenic);
+    if (!VALID_SIZES.includes(size) || !Number.isInteger(level) || level < 1 || level > 10) {
       return null;
     }
     if (!Number.isInteger(seed) || seed < 0) return null;
@@ -3414,9 +3915,10 @@ body {
         ? raw.bestTime
         : null;
     return {
-      code: formatPuzzleCode(size, level, seed),
+      code: formatPuzzleCode(size, level, seed, scenic),
       size,
       level,
+      scenic,
       label: LEVEL_LABELS[level] || "",
       seed,
       water,
@@ -3453,36 +3955,37 @@ body {
     }
   }
 
-  function formatPuzzleCode(size, level, seed) {
-    return `${size}-L${level}-${seed}`;
+  function formatPuzzleCode(size, level, seed, scenic = false) {
+    return `${size}${scenic ? "S" : ""}-L${level}-${seed}`;
   }
 
   function parsePuzzleCode(raw) {
     const cleaned = String(raw || "").trim().replace(/^#/, "");
     if (!cleaned) return null;
 
-    // Matches: "8-L5-42", "6-l10-999", "8-5-42", "8x8 L5 42"
-    const full = cleaned.match(/^([68])(?:x[68])?[\s\-_:]+L?(\d{1,2})[\s\-_:#]+(\d+)$/i);
+    // Matches: "8-L5-42", "10S-L7-999", "6S-l3-12", "10-5-42", "8x8S L5 42"
+    const full = cleaned.match(/^(6|8|10)(?:x(?:6|8|10))?(S)?[\s\-_:]+L?(\d{1,2})[\s\-_:#]+(\d+)$/i);
     if (full) {
       const size = Number(full[1]);
-      const level = Number(full[2]);
-      const seed = Number(full[3]);
-      if ((size === 6 || size === 8) && level >= 1 && level <= 10 && Number.isFinite(seed)) {
-        return { size, level, seed };
+      const scenic = Boolean(full[2]);
+      const level = Number(full[3]);
+      const seed = Number(full[4]);
+      if (VALID_SIZES.includes(size) && level >= 1 && level <= 10 && Number.isFinite(seed)) {
+        return { size, level, seed, scenic };
       }
       return null;
     }
 
-    // Plain integer seed -> uses currently selected size and level
+    // Plain integer seed -> uses currently selected size, level, and Scenic mode
     if (/^\d+$/.test(cleaned)) {
-      return { size: currentSize, level: currentLevel, seed: Number(cleaned) };
+      return { size: currentSize, level: currentLevel, seed: Number(cleaned), scenic: scenicMode };
     }
     return null;
   }
 
   function currentPuzzleCode() {
     if (!state || !state.puzzle) return null;
-    return formatPuzzleCode(state.puzzle.size, state.puzzle.level, state.puzzle.seed);
+    return formatPuzzleCode(state.puzzle.size, state.puzzle.level, state.puzzle.seed, Boolean(state.puzzle.scenic));
   }
 
   function isCodeSaved(code) {
@@ -3490,7 +3993,8 @@ body {
   }
 
   function recordPuzzleInHistory(puzzle, { pushPrevFrom = null } = {}) {
-    const code = formatPuzzleCode(puzzle.size, puzzle.level, puzzle.seed);
+    const isScenic = Boolean(puzzle.scenic);
+    const code = formatPuzzleCode(puzzle.size, puzzle.level, puzzle.seed, isScenic);
     if (pushPrevFrom && pushPrevFrom !== code) {
       navBackStack.push(pushPrevFrom);
       if (navBackStack.length > 30) navBackStack.shift();
@@ -3502,6 +4006,7 @@ body {
       code,
       size: puzzle.size,
       level: puzzle.level,
+      scenic: isScenic,
       label: puzzle.difficulty_label || LEVEL_LABELS[puzzle.level] || "",
       seed: puzzle.seed,
       water: puzzle.water_kind || null,
@@ -3547,6 +4052,7 @@ body {
               code,
               size: state.puzzle.size,
               level: state.puzzle.level,
+              scenic: Boolean(state.puzzle.scenic),
               label: state.puzzle.difficulty_label || LEVEL_LABELS[state.puzzle.level] || "",
               seed: state.puzzle.seed,
               water: state.puzzle.water_kind || null,
@@ -3589,7 +4095,7 @@ body {
       const row = document.createElement("div");
       row.className = "history-item" + (item.code === activeCode ? " current" : "");
       const saved = isCodeSaved(item.code);
-      const waterTag = item.water ? ` · ${item.water}` : "";
+      const extraTag = item.scenic ? " · Scenic" : item.water ? ` · ${item.water}` : "";
 
       const goBtn = document.createElement("button");
       goBtn.type = "button";
@@ -3609,7 +4115,7 @@ body {
 
       const metaSpan = document.createElement("span");
       metaSpan.className = "history-meta";
-      metaSpan.textContent = `${item.size}×${item.size} · ${item.level}/10 ${item.label}${waterTag}`;
+      metaSpan.textContent = `${item.size}×${item.size} · ${item.level}/10 ${item.label}${extraTag}`;
 
       goBtn.appendChild(codeSpan);
       goBtn.appendChild(metaSpan);
@@ -3635,12 +4141,13 @@ body {
   function jumpToCode(codeStr, { isBackNav = false } = {}) {
     const parsed = parsePuzzleCode(codeStr);
     if (!parsed) {
-      setFeedback("Enter a seed (e.g. 42) or full puzzle code (e.g. 8-L5-42).", "error");
+      setFeedback("Enter a seed (e.g. 42) or puzzle code (e.g. 8-L5-42 or 10S-L5-42).", "error");
       return;
     }
     setActiveSizeButton(parsed.size);
     setActiveLevelControl(parsed.level);
-    loadPuzzle(parsed.seed, parsed.level, parsed.size, { isBackNav });
+    setScenicMode(parsed.scenic, { reload: false });
+    loadPuzzle(parsed.seed, parsed.level, parsed.size, { isBackNav, scenic: parsed.scenic });
   }
 
   // ---- Steam Locomotive Overlay & Animation Engine ----
@@ -4041,9 +4548,10 @@ body {
     const endKey = cellKey(puzzle.end[0], puzzle.end[1]);
     const clueCells = new Set(puzzle.clues.map(([r, c]) => cellKey(r, c)));
     const obstacles = new Set((puzzle.obstacles || []).map(([r, c]) => cellKey(r, c)));
+    const obstacleKinds = puzzle.obstacle_kinds || {};
     const waterKind = puzzle.water_kind || null;
 
-    // Occupied cells start with S, E, and any interior clues from trax.py
+    // Occupied cells start with S, E, and any interior clues
     const occupied = new Set(clueCells);
     occupied.add(startKey);
     occupied.add(endKey);
@@ -4056,7 +4564,9 @@ body {
       endKey,
       clueCells,
       obstacles,
+      obstacleKinds,
       waterKind,
+      scenic: Boolean(puzzle.scenic),
       occupied,
       empty: new Set(),
       edges: new Set(),
@@ -4064,6 +4574,44 @@ body {
       lives: MAX_LIVES,
       status: "playing", // "playing" | "won" | "lost" | "revealed"
     };
+  }
+
+  function getObstacleKind(key) {
+    if (!state || !state.obstacles.has(key)) return null;
+    return state.obstacleKinds[key] || state.waterKind || "pond";
+  }
+
+  function isWaterKind(kind) {
+    return kind === "pond" || kind === "river";
+  }
+
+  function obstacleInfoMessage(kind) {
+    if (kind === "river") return "Winding river — Bella's Loco cannot cross water!";
+    if (kind === "pond") return "Sparkling pond — Bella's Loco cannot cross water!";
+    if (kind === "cottage") return "Countryside cottage — tracks must go around the village!";
+    if (kind === "mountain") return "Mountain peak — too steep for Bella's Loco!";
+    if (kind === "trees") return "Pine woodland — keep the forest green and go around!";
+    return "Obstacle — Bella's Loco cannot cross this square!";
+  }
+
+  function playObstacleBump(kind, action = "track") {
+    if (isWaterKind(kind)) {
+      SFX.splash();
+      setFeedback(
+        action === "x"
+          ? `That's ${kind === "river" ? "a river" : "a pond"} — already uncrossable!`
+          : `Splash! Bella's Loco cannot cross the ${kind === "river" ? "river" : "water"}.`
+      );
+      return;
+    }
+    SFX.markX();
+    if (action === "x") {
+      const noun =
+        kind === "cottage" ? "a cottage" : kind === "mountain" ? "a mountain" : "woodland";
+      setFeedback(`That's ${noun} — already uncrossable!`);
+    } else {
+      setFeedback(obstacleInfoMessage(kind));
+    }
   }
 
   function getCellConnections(r, c) {
@@ -4206,8 +4754,7 @@ body {
     if (state.status === "playing") {
       const key = cellKey(r, c);
       if (state.obstacles.has(key)) {
-        const label = state.waterKind === "river" ? "Winding river" : "Sparkling pond";
-        setFeedback(`${label} — Bella's Loco cannot cross water!`);
+        setFeedback(obstacleInfoMessage(getObstacleKind(key)));
       } else if (state.occupied.has(key)) {
         const conns = getCellConnections(r, c);
         if (conns.size < 2) {
@@ -4293,7 +4840,7 @@ body {
     const key = cellKey(r, c);
 
     if (state.obstacles.has(key)) {
-      setFeedback("That's water — already uncrossable!");
+      playObstacleBump(getObstacleKind(key), "x");
       return;
     }
 
@@ -4342,8 +4889,7 @@ body {
     const key = cellKey(r, c);
 
     if (state.obstacles.has(key)) {
-      SFX.splash();
-      setFeedback("Splash! Trains can't run through the water.");
+      playObstacleBump(getObstacleKind(key), "track");
       return;
     }
 
@@ -4431,8 +4977,7 @@ body {
     const eKey = edgeKey([r, c], [nr, nc]);
 
     if (state.obstacles.has(nextKey)) {
-      SFX.splash();
-      setFeedback("Splash! Bella's Loco cannot cross the water.");
+      playObstacleBump(getObstacleKind(nextKey), "track");
       return;
     }
 
@@ -4712,14 +5257,15 @@ body {
     return "";
   }
 
-  function renderWaterTile(r, c) {
+  function renderWaterTile(r, c, waterKind) {
     const n = state.puzzle.size;
-    const isRiver = state.waterKind === "river";
+    const isRiver = waterKind === "river";
     const hasWater = (rr, cc) => {
       if (rr < 0 || rr >= n || cc < 0 || cc >= n) {
         return isRiver; // let rivers flow cleanly off the board border
       }
-      return state.obstacles.has(cellKey(rr, cc));
+      const nk = cellKey(rr, cc);
+      return state.obstacles.has(nk) && isWaterKind(getObstacleKind(nk));
     };
 
     const connN = hasWater(r - 1, c);
@@ -4756,15 +5302,15 @@ body {
       </g>
     `;
 
-    // Charming deterministic pond/river flora or tiny duck
+    // Charming deterministic pond/river flora or tiny duck on the first pond square
     const obsList = state.puzzle.obstacles || [];
-    const firstObs = obsList[0];
-    const isFirstObs = firstObs && firstObs[0] === r && firstObs[1] === c;
+    const firstPond = obsList.find(([or, oc]) => getObstacleKind(cellKey(or, oc)) === "pond");
+    const isFirstPond = firstPond && firstPond[0] === r && firstPond[1] === c;
     const seed = state?.puzzle?.seed || 1;
     const h = ((r * 29 + c * 53 + seed * 13) >>> 0) % 5;
 
     let charm = "";
-    if (isFirstObs && !isRiver) {
+    if (isFirstPond && !isRiver) {
       // Adorable tiny yellow duck floating on the pond!
       charm = `
         <g class="duck-bob">
@@ -4789,10 +5335,105 @@ body {
     return banks + foam + water + ripples + charm;
   }
 
+  function renderCottageTile(r, c) {
+    const seed = state?.puzzle?.seed || 1;
+    const variant = ((r * 19 + c * 31 + seed * 7) >>> 0) % 3;
+    const roofFill = variant === 0 ? "#c54b32" : variant === 1 ? "#b85d28" : "#566a82";
+    const roofStroke = variant === 0 ? "#7c2d12" : variant === 1 ? "#78350f" : "#334155";
+    const wallFill = variant === 2 ? "#f6efe0" : "#fcf5e3";
+
+    return `
+      <g>
+        <!-- Soft garden shadow & gravel path -->
+        <ellipse cx="50" cy="83" rx="34" ry="10" fill="rgba(54, 83, 20, 0.24)"/>
+        <ellipse cx="42" cy="85" rx="8" ry="4" fill="#dfd4be"/>
+        <!-- Brick chimney & curling smoke wisp -->
+        <rect x="63" y="21" width="9" height="19" rx="1.5" fill="#9a4633" stroke="#6b2d1f" stroke-width="1.5"/>
+        <circle class="chimney-puff" cx="68" cy="15" r="4.5" fill="rgba(255, 255, 255, 0.88)"/>
+        <!-- Cottage walls -->
+        <rect x="24" y="48" width="52" height="33" rx="2.5" fill="${wallFill}" stroke="#8c7355" stroke-width="2"/>
+        <!-- Pitched roof -->
+        <polygon points="15,51 50,22 85,51" fill="${roofFill}" stroke="${roofStroke}" stroke-width="2.4" stroke-linejoin="round"/>
+        <line x1="25" y1="45" x2="75" y2="45" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+        <!-- Arched wooden door -->
+        <path d="M35 81 L35 63 A7 7 0 0 1 49 63 L49 81 Z" fill="#8b5a2b" stroke="#5c391a" stroke-width="1.8"/>
+        <circle cx="45.5" cy="70" r="1.4" fill="#f5d896"/>
+        <!-- Warm sunlit paned window -->
+        <rect x="55" y="57" width="14" height="13" rx="2" fill="#fde68a" stroke="#7c5634" stroke-width="1.8"/>
+        <line x1="62" y1="57" x2="62" y2="70" stroke="#7c5634" stroke-width="1.3"/>
+        <line x1="55" y1="63.5" x2="69" y2="63.5" stroke="#7c5634" stroke-width="1.3"/>
+        <!-- Cozy garden bushes -->
+        <circle cx="21" cy="79" r="7" fill="#539344" stroke="#2f6629" stroke-width="1.5"/>
+        <circle cx="79" cy="79" r="6.5" fill="#4c8c3e" stroke="#2f6629" stroke-width="1.5"/>
+      </g>
+    `;
+  }
+
+  function renderMountainTile(r, c) {
+    const seed = state?.puzzle?.seed || 1;
+    const flip = ((r * 23 + c * 41 + seed) >>> 0) % 2 === 1;
+    const gAttr = flip ? ` transform="translate(100, 0) scale(-1, 1)"` : "";
+
+    return `
+      <g${gAttr}>
+        <!-- Alpine base shadow -->
+        <ellipse cx="50" cy="84" rx="39" ry="9" fill="rgba(54, 83, 20, 0.22)"/>
+        <!-- Secondary distant peak (right) -->
+        <polygon points="44,83 70,35 92,83" fill="#7c90a6" stroke="#475569" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="70,35 61,51 67,49 71,53 76,48 79,52" fill="#f8fafc"/>
+        <!-- Primary tall peak (left-center) -->
+        <polygon points="10,84 44,18 78,84" fill="#5d738b" stroke="#334155" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- Sunlit left facet -->
+        <polygon points="10,84 44,18 44,84" fill="#748ca6" opacity="0.58"/>
+        <!-- Crisp snowcap -->
+        <polygon points="44,18 32,42 39,39 44,44 50,39 56,42" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" stroke-linejoin="round"/>
+        <!-- Tiny foothill spruce -->
+        <polygon points="18,84 25,65 32,84" fill="#2e6f40" stroke="#1b4d2b" stroke-width="1.3" stroke-linejoin="round"/>
+        <polygon points="74,84 80,69 86,84" fill="#377d49" stroke="#1b4d2b" stroke-width="1.3" stroke-linejoin="round"/>
+      </g>
+    `;
+  }
+
+  function renderTreesTile(r, c) {
+    const seed = state?.puzzle?.seed || 1;
+    const flip = ((r * 17 + c * 37 + seed) >>> 0) % 2 === 1;
+    const gAttr = flip ? ` transform="translate(100, 0) scale(-1, 1)"` : "";
+
+    return `
+      <g${gAttr}>
+        <!-- Forest floor shadow -->
+        <ellipse cx="50" cy="83" rx="35" ry="9" fill="rgba(45, 76, 26, 0.26)"/>
+        <!-- Back-left pine -->
+        <rect x="27" y="64" width="6" height="16" rx="1.5" fill="#7c4f2b"/>
+        <polygon points="14,68 30,36 46,68" fill="#3b8347" stroke="#22572d" stroke-width="1.7" stroke-linejoin="round"/>
+        <polygon points="18,52 30,27 42,52" fill="#4b9956" stroke="#22572d" stroke-width="1.6" stroke-linejoin="round"/>
+        <!-- Back-right pine -->
+        <rect x="67" y="65" width="6" height="15" rx="1.5" fill="#7c4f2b"/>
+        <polygon points="54,69 70,39 86,69" fill="#2f743c" stroke="#1d4d27" stroke-width="1.7" stroke-linejoin="round"/>
+        <polygon points="58,54 70,31 82,54" fill="#3e8c4c" stroke="#1d4d27" stroke-width="1.6" stroke-linejoin="round"/>
+        <!-- Center tall evergreen -->
+        <rect x="46.5" y="68" width="7" height="16" rx="1.5" fill="#6b4222"/>
+        <polygon points="29,73 50,35 71,73" fill="#286b37" stroke="#184723" stroke-width="1.9" stroke-linejoin="round"/>
+        <polygon points="34,56 50,24 66,56" fill="#368446" stroke="#184723" stroke-width="1.8" stroke-linejoin="round"/>
+        <polygon points="39,39 50,16 61,39" fill="#489e57" stroke="#184723" stroke-width="1.6" stroke-linejoin="round"/>
+      </g>
+    `;
+  }
+
   function buildCellSvg(r, c) {
     const key = cellKey(r, c);
     if (state.obstacles.has(key)) {
-      return `<svg viewBox="0 0 100 100">${renderWaterTile(r, c)}</svg>`;
+      const kind = getObstacleKind(key);
+      if (isWaterKind(kind)) {
+        return `<svg viewBox="0 0 100 100">${renderWaterTile(r, c, kind)}</svg>`;
+      }
+      if (kind === "cottage") {
+        return `<svg viewBox="0 0 100 100">${renderCottageTile(r, c)}</svg>`;
+      }
+      if (kind === "mountain") {
+        return `<svg viewBox="0 0 100 100">${renderMountainTile(r, c)}</svg>`;
+      }
+      return `<svg viewBox="0 0 100 100">${renderTreesTile(r, c)}</svg>`;
     }
     const meadow = renderMeadowDetail(r, c);
     if (state.empty.has(key)) {
@@ -4878,7 +5519,7 @@ body {
 
     const lvl = state.puzzle.level || currentLevel;
     setActiveLevelControl(lvl);
-    const code = formatPuzzleCode(state.puzzle.size, lvl, state.puzzle.seed);
+    const code = formatPuzzleCode(state.puzzle.size, lvl, state.puzzle.seed, Boolean(state.puzzle.scenic));
     seedDisplayEl.textContent = code;
     if (bookmarkBtnEl) {
       const saved = isCodeSaved(code);
@@ -5016,7 +5657,8 @@ body {
   function renderBoard() {
     const { puzzle, occupied, empty, selected, startKey, endKey, clueCells } = state;
     const n = puzzle.size;
-    boardEl.classList.toggle("size-8", n >= 8);
+    boardEl.classList.toggle("size-8", n === 8);
+    boardEl.classList.toggle("size-10", n === 10);
 
     // Grid layout:
     // Cols: [row-count] [W-apron] [0..n-1] [E-apron]
@@ -5108,7 +5750,9 @@ body {
         if (c === n - 1) btn.classList.add("right-edge");
         if (occupied.has(key)) btn.classList.add("is-occupied");
         if (empty.has(key)) btn.classList.add("is-empty");
-        if (state.obstacles.has(key)) btn.classList.add("is-water");
+        if (state.obstacles.has(key)) {
+          btn.classList.add(isWaterKind(getObstacleKind(key)) ? "is-water" : "is-scenery");
+        }
         if (selected && selected[0] === r && selected[1] === c) {
           btn.classList.add("selected");
         }
@@ -5167,26 +5811,53 @@ body {
     }
   }
 
+  function setScenicMode(enabled, { reload = false } = {}) {
+    scenicMode = Boolean(enabled);
+    try {
+      localStorage.setItem(SCENIC_MODE_KEY, scenicMode ? "1" : "0");
+    } catch (_) {}
+    if (scenicBtnEl) {
+      scenicBtnEl.classList.toggle("active", scenicMode);
+      scenicBtnEl.setAttribute("aria-pressed", String(scenicMode));
+    }
+    applyDeviceLabels();
+    if (reload) {
+      loadPuzzle(null, currentLevel, currentSize, { scenic: scenicMode });
+    }
+  }
+
   function useLocalEngine() {
     return typeof window.TraxEngine !== "undefined";
   }
 
-  async function loadPuzzle(seed = null, level = currentLevel, size = currentSize, { isBackNav = false } = {}) {
+  async function loadPuzzle(
+    seed = null,
+    level = currentLevel,
+    size = currentSize,
+    { isBackNav = false, scenic = scenicMode } = {}
+  ) {
     const prevCode = isBackNav ? null : currentPuzzleCode();
-    setFeedback(`Generating ${size}×${size} · ${level}/10 (${LEVEL_LABELS[level] || ""}) puzzle…`);
+    const isScenic = Boolean(scenic);
+    const modeTag = isScenic ? " Scenic" : "";
+    setFeedback(`Generating ${size}×${size}${modeTag} · ${level}/10 (${LEVEL_LABELS[level] || ""}) puzzle…`);
     if (useLocalEngine()) {
       // Yield one frame so the loading feedback renders before generating
       await new Promise((resolve) => setTimeout(resolve, 12));
       try {
-        const data = window.TraxEngine.generatePuzzle({ seed, size, level });
+        const data = window.TraxEngine.generatePuzzle({ seed, size, level, scenic: isScenic });
         state = buildInitialState(data);
         setActiveSizeButton(data.size);
         setActiveLevelControl(data.level);
+        setScenicMode(Boolean(data.scenic), { reload: false });
         recordPuzzleInHistory(data, { pushPrevFrom: prevCode });
         renderAll();
         syncLocomotive({ reset: true });
         resetTimerForPuzzle();
-        setFeedback("Drag from any track cell to lay rails, or switch Tap mode below.");
+        setFeedback(
+          isTouchUI
+            ? "Drag from any track square to lay rails, or switch Tap mode below."
+            : "Drag from any track square (or Shift + Arrows) to lay rails; Y = Track, X = Empty."
+        );
       } catch (err) {
         setFeedback(err?.message || "Failed to generate puzzle.", "error");
       }
@@ -5196,6 +5867,9 @@ body {
     const params = new URLSearchParams();
     params.set("size", String(size));
     params.set("level", String(level));
+    if (isScenic) {
+      params.set("scenic", "1");
+    }
     if (seed !== null) {
       params.set("seed", String(seed));
     }
@@ -5210,11 +5884,16 @@ body {
       state = buildInitialState(data);
       setActiveSizeButton(data.size);
       setActiveLevelControl(data.level);
+      setScenicMode(Boolean(data.scenic), { reload: false });
       recordPuzzleInHistory(data, { pushPrevFrom: prevCode });
       renderAll();
       syncLocomotive({ reset: true });
       resetTimerForPuzzle();
-      setFeedback("Drag from any track cell to lay rails, or switch Tap mode below.");
+      setFeedback(
+        isTouchUI
+          ? "Drag from any track square to lay rails, or switch Tap mode below."
+          : "Drag from any track square (or Shift + Arrows) to lay rails; Y = Track, X = Empty."
+      );
     } catch (err) {
       setFeedback("Could not connect to proto_server.py.", "error");
     }
@@ -5537,6 +6216,13 @@ body {
     });
   });
 
+  if (scenicBtnEl) {
+    scenicBtnEl.addEventListener("click", () => {
+      scenicBtnEl.blur();
+      setScenicMode(!scenicMode, { reload: true });
+    });
+  }
+
   sizeButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const sz = Number(btn.dataset.size);
@@ -5667,9 +6353,10 @@ body {
     });
   }
 
-  // Boot: restore puzzle from URL hash (#8-L5-42) if provided, else generate fresh
+  // Boot: restore puzzle from URL hash (#8-L5-42 or #10S-L5-42) if provided, else generate fresh
   applyDeviceLabels();
   setActivePlayMode(playMode, { restart: false });
+  setScenicMode(scenicMode, { reload: false });
   updateSoundButton();
   renderTimerButton();
   renderHistory();
@@ -5678,7 +6365,11 @@ body {
   if (initialFromHash) {
     setActiveSizeButton(initialFromHash.size);
     setActiveLevelControl(initialFromHash.level);
-    loadPuzzle(initialFromHash.seed, initialFromHash.level, initialFromHash.size, { isBackNav: true });
+    setScenicMode(initialFromHash.scenic, { reload: false });
+    loadPuzzle(initialFromHash.seed, initialFromHash.level, initialFromHash.size, {
+      isBackNav: true,
+      scenic: initialFromHash.scenic,
+    });
   } else {
     setActiveLevelControl(currentLevel);
     loadPuzzle();

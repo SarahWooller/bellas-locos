@@ -60,6 +60,14 @@
             </div>
           </div>
 
+          <button id="btn-scenic" type="button" class="scenic-btn" aria-pressed="false" title="Toggle Scenic mode — ponds, rivers, cottages, mountains &amp; trees">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 19 L9.2 6.8 L14.6 15.8 L18.2 10.6 L22 19 Z" fill="currentColor"/>
+              <path d="M6.9 10.7 L9.2 6.8 L11.4 10.5 L10 9.8 L9.2 11 L8.2 9.8 Z" fill="#ffffff"/>
+            </svg>
+            <span>Scenic</span>
+          </button>
+
           <label class="diff-picker" aria-label="Difficulty level">
             <select id="level-select" class="level-select">
               <option value="1">1/10 · Starter</option>
@@ -98,6 +106,7 @@
         <div class="size-selector" role="group" aria-label="Grid size">
           <button type="button" class="size-btn active" data-size="6">6 × 6</button>
           <button type="button" class="size-btn" data-size="8">8 × 8</button>
+          <button type="button" class="size-btn" data-size="10">10 × 10</button>
         </div>
 
         <div class="play-mode-selector" role="group" aria-label="Game mode">
@@ -190,7 +199,7 @@
           <ul>
             <li>The numbers tell you <strong>how many squares</strong> in that column or row contain track (including start and exit).</li>
             <li>They turn green once you have noted all of the track squares.</li>
-            <li><strong>Rivers and ponds</strong> cannot be crossed by track.</li>
+            <li><strong>Rivers, ponds, cottages, mountains, and trees</strong> cannot be crossed by track.</li>
           </ul>
         </div>
 
@@ -206,6 +215,7 @@
         <div class="rule-block">
           <h3>Modes &amp; Puzzle Codes</h3>
           <ul>
+            <li><strong>Scenic:</strong> Toggle the <strong>Scenic</strong> button next to Bella's Loco for countryside puzzles with ponds, cottages, mountains, and trees—more scenery on easier levels instead of blank rows.</li>
             <li><strong>3 Lives:</strong> You start with <strong>3 hearts</strong>. A wrong move loses a heart and does not appear on the board.</li>
             <li><strong>Free Play:</strong> No lives lost—place tracks freely, use either <strong>Tap</strong> mode to remove track or <strong>×</strong>, and the locomotive waits at <strong>S</strong> until your track is complete.</li>
             <li>Click the <strong>Puzzle Code</strong> in the top bar to copy it, or use the <strong>Puzzle Log</strong> to revisit recent and saved puzzles.</li>
