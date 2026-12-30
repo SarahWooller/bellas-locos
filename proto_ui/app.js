@@ -2252,8 +2252,9 @@
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const cellEl = e.target && e.target.closest ? e.target.closest(".cell") : null;
     if (!cellEl) return;
-    if (document.activeElement && document.activeElement.tagName === "INPUT") {
-      document.activeElement.blur();
+    const active = document.activeElement;
+    if (active && active !== document.body && typeof active.blur === "function") {
+      active.blur();
     }
     e.preventDefault();
     const r = Number(cellEl.dataset.r);
@@ -2403,6 +2404,7 @@
   if (levelSelectEl) {
     levelSelectEl.addEventListener("change", () => {
       const lvl = Number(levelSelectEl.value);
+      levelSelectEl.blur();
       setActiveLevelControl(lvl);
       loadPuzzle(null, lvl, currentSize);
     });
