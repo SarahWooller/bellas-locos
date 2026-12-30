@@ -331,7 +331,8 @@ body {
   border-top: 1px dashed #e2d3b8;
 }
 
-.size-selector {
+.size-selector,
+.play-mode-selector {
   display: inline-grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
@@ -341,19 +342,22 @@ body {
   border: 1px solid #dcd0ba;
 }
 
-.size-btn {
-  padding: 6px 12px;
+.size-btn,
+.play-mode-btn {
+  padding: 6px 11px;
   border-radius: 7px;
   border: none;
   background: transparent;
   color: var(--muted);
   font-weight: 700;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 
-.size-btn:hover {
+.size-btn:hover,
+.play-mode-btn:hover {
   color: var(--ink);
 }
 
@@ -361,6 +365,25 @@ body {
   background: var(--accent);
   color: #ffffff;
   box-shadow: 0 1px 3px rgba(20, 90, 68, 0.25);
+}
+
+.play-mode-btn.active {
+  background: #b97a2c;
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(120, 74, 18, 0.25);
+}
+
+.free-play-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #e0a943;
+  color: #92400e;
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .diff-picker {
@@ -648,6 +671,12 @@ body {
   border-color: #7cc9a8;
   color: #135c44;
   transform: scale(1.04);
+}
+
+.count-header.over {
+  background: #fee4e2;
+  border-color: #f59b95;
+  color: #991b1b;
 }
 
 /* Outer apron for S / E edge markers */
@@ -1260,9 +1289,10 @@ body {
     padding-top: 8px;
   }
 
-  .size-btn {
-    padding: 6px 10px;
-    font-size: 0.8rem;
+  .size-btn,
+  .play-mode-btn {
+    padding: 6px 9px;
+    font-size: 0.78rem;
   }
 
   .level-select {

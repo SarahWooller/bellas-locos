@@ -44,11 +44,18 @@
   const seedFormEl = document.getElementById("seed-form");
   const seedInputEl = document.getElementById("seed-input");
   const sizeButtons = Array.from(document.querySelectorAll(".size-btn"));
+  const playModeButtons = Array.from(document.querySelectorAll(".play-mode-btn"));
   const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
 
+  const PLAY_MODE_KEY = "bellasLoco.playMode.v1";
   let state = null;
   let currentLevel = 5;
   let currentSize = 6;
+  let playMode = "lives"; // "lives" | "free"
+  try {
+    const savedMode = localStorage.getItem(PLAY_MODE_KEY);
+    if (savedMode === "free" || savedMode === "lives") playMode = savedMode;
+  } catch (_) {}
   let tapMode = "select"; // "select" | "y" | "x"
 
   const dragState = {
@@ -186,6 +193,23 @@
       osc.connect(gain).connect(ctx.destination);
       osc.start(t);
       osc.stop(t + 0.055);
+    },
+
+    remove() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(280, t);
+      osc.frequency.exponentialRampToValueAtTime(195, t + 0.065);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.085, t + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.075);
     },
 
     wrong() {
@@ -1038,19 +1062,65 @@
     }
   }
 
+  function isFreePlay() {
+    return playMode === "free";
+  }
+
+  function isFreePlayComplete() {
+    const { puzzle, occupied, edges, obstacles, clueCells } = state;
+    const n = puzzle.size;
+    const targetTotal = puzzle.row_counts.reduce((a, b) => a + b, 0);
+    if (occupied.size !== targetTotal) return false;
+
+    for (const cl of clueCells) {
+      if (!occupied.has(cl)) return false;
+    }
+
+    const rowCnt = Array(n).fill(0);
+    const colCnt = Array(n).fill(0);
+    for (const k of occupied) {
+      if (obstacles.has(k)) return false;
+      const [r, c] = k.split(",").map(Number);
+      rowCnt[r]++;
+      colCnt[c]++;
+      if (getCellConnections(r, c).size !== 2) return false;
+    }
+    for (let i = 0; i < n; i++) {
+      if (rowCnt[i] !== puzzle.row_counts[i] || colCnt[i] !== puzzle.col_counts[i]) {
+        return false;
+      }
+    }
+
+    // Confirm one single continuous simple path from S to E visiting every occupied cell
+    const chain = traceStartChain();
+    if (chain.length !== targetTotal) return false;
+    const last = chain[chain.length - 1];
+    if (last[0] !== puzzle.end[0] || last[1] !== puzzle.end[1]) return false;
+    return edges.size === targetTotal - 1;
+  }
+
   function checkVictory() {
-    if (state.edges.size === state.solutionEdges.size) {
+    const solved = isFreePlay()
+      ? isFreePlayComplete()
+      : state.edges.size === state.solutionEdges.size;
+
+    if (solved) {
       state.status = "won";
       markCurrentPuzzleSolved();
-      const unit = state.lives === 1 ? "life" : "lives";
-      setFeedback(`Track complete with ${state.lives} ${unit} remaining!`, "ok");
+      if (isFreePlay()) {
+        setFeedback("Track complete in Free Play! Watch Bella's Loco roll!", "ok");
+      } else {
+        const unit = state.lives === 1 ? "life" : "lives";
+        setFeedback(`Track complete with ${state.lives} ${unit} remaining!`, "ok");
+      }
       renderBanner();
       runVictoryTrain();
       return true;
     }
-    if (state.occupied.size === state.solutionCells.size) {
+
+    if (!isFreePlay() && state.occupied.size === state.solutionCells.size) {
       setFeedback(
-        "All track cells found — use Shift + arrow keys from track cells to connect the remaining segments.",
+        "All track cells found — drag or use Shift + arrow keys from track cells to connect the remaining segments.",
         "ok"
       );
     }
@@ -1090,6 +1160,52 @@
     }
   }
 
+  function removeAtCell(r, c) {
+    if (!state || state.status !== "playing" || !isFreePlay()) return false;
+    const key = cellKey(r, c);
+    const n = state.puzzle.size;
+
+    if (state.empty.has(key)) {
+      state.empty.delete(key);
+      SFX.remove();
+      renderBoard();
+      setFeedback("Removed empty mark (×).");
+      return true;
+    }
+
+    if (state.occupied.has(key)) {
+      const isLocked = key === state.startKey || key === state.endKey || state.clueCells.has(key);
+      let removedEdge = false;
+      for (const { dr, dc } of Object.values(DIRS)) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr < 0 || nr >= n || nc < 0 || nc >= n) continue;
+        const eKey = edgeKey([r, c], [nr, nc]);
+        if (state.edges.has(eKey)) {
+          state.edges.delete(eKey);
+          removedEdge = true;
+        }
+      }
+      if (!isLocked) {
+        state.occupied.delete(key);
+        SFX.remove();
+        renderBoard();
+        renderHud();
+        setFeedback("Removed track piece.");
+        return true;
+      }
+      if (removedEdge) {
+        SFX.remove();
+        renderBoard();
+        renderHud();
+        setFeedback("Disconnected track from station/clue.");
+        return true;
+      }
+      return false;
+    }
+    return false;
+  }
+
   function markNotOccupied() {
     if (!state || state.status !== "playing" || !state.selected) return;
     const [r, c] = state.selected;
@@ -1099,6 +1215,27 @@
       setFeedback("That's water — already uncrossable!");
       return;
     }
+
+    if (isFreePlay()) {
+      if (state.empty.has(key)) {
+        removeAtCell(r, c);
+        return;
+      }
+      if (state.occupied.has(key)) {
+        const isLocked = key === state.startKey || key === state.endKey || state.clueCells.has(key);
+        if (isLocked) {
+          setFeedback("Start, Exit, and clue squares cannot be marked empty.");
+          return;
+        }
+        removeAtCell(r, c);
+      }
+      state.empty.add(key);
+      SFX.markX();
+      renderBoard();
+      setFeedback("Marked not occupied (×).", "ok");
+      return;
+    }
+
     if (state.empty.has(key)) {
       setFeedback("Cell is already marked not occupied.");
       return;
@@ -1128,6 +1265,23 @@
       setFeedback("Splash! Trains can't run through the water.");
       return;
     }
+
+    if (isFreePlay()) {
+      if (state.occupied.has(key)) {
+        removeAtCell(r, c);
+        return;
+      }
+      state.empty.delete(key);
+      state.occupied.add(key);
+      SFX.markY();
+      renderBoard();
+      renderHud();
+      if (!checkVictory()) {
+        setFeedback("Marked occupied — drag from here to lay track, or click to remove.", "ok");
+      }
+      return;
+    }
+
     if (state.occupied.has(key)) {
       setFeedback("Cell is already occupied — use Shift + arrow keys to extend track from it.");
       return;
@@ -1201,6 +1355,26 @@
     const conns = getCellConnections(r, c);
     if (conns.size >= 2) {
       setFeedback("Track in this cell is already complete.");
+      return;
+    }
+
+    if (isFreePlay()) {
+      const nextConns = getCellConnections(nr, nc);
+      if (nextConns.size >= 2) {
+        setFeedback("That square already has a full track piece — click it to remove first.");
+        return;
+      }
+      state.empty.delete(nextKey);
+      state.edges.add(eKey);
+      state.occupied.add(nextKey);
+      state.selected = [nr, nc];
+      SFX.trackLay();
+      renderBoard();
+      renderHud();
+      if (!checkVictory()) {
+        // In Free Play, locomotive stays at Start until track is complete
+        setFeedback("Track placed! Click any track piece or × to remove it.", "ok");
+      }
       return;
     }
 
@@ -1569,14 +1743,23 @@
 
   function renderHud() {
     livesEl.innerHTML = "";
-    livesEl.setAttribute("aria-label", `${state.lives} of ${MAX_LIVES} lives remaining`);
-    livesEl.title = `${state.lives} of ${MAX_LIVES} lives remaining`;
-    for (let i = 0; i < MAX_LIVES; i++) {
-      const isFull = i < state.lives;
-      const span = document.createElement("span");
-      span.className = "heart " + (isFull ? "full" : "lost");
-      span.innerHTML = heartSvg(isFull);
-      livesEl.appendChild(span);
+    if (isFreePlay()) {
+      livesEl.setAttribute("aria-label", "Free Play mode — no lives lost");
+      livesEl.title = "Free Play — no lives lost";
+      const pill = document.createElement("span");
+      pill.className = "free-play-badge";
+      pill.textContent = "∞ Free Play";
+      livesEl.appendChild(pill);
+    } else {
+      livesEl.setAttribute("aria-label", `${state.lives} of ${MAX_LIVES} lives remaining`);
+      livesEl.title = `${state.lives} of ${MAX_LIVES} lives remaining`;
+      for (let i = 0; i < MAX_LIVES; i++) {
+        const isFull = i < state.lives;
+        const span = document.createElement("span");
+        span.className = "heart " + (isFull ? "full" : "lost");
+        span.innerHTML = heartSvg(isFull);
+        livesEl.appendChild(span);
+      }
     }
 
     const lvl = state.puzzle.level || currentLevel;
@@ -1758,7 +1941,13 @@
     addEmptySpacer();
     for (let c = 0; c < n; c++) {
       const hdr = document.createElement("div");
-      hdr.className = "count-header" + (colOccupied[c] === puzzle.col_counts[c] ? " done" : "");
+      const colClass =
+        colOccupied[c] === puzzle.col_counts[c]
+          ? " done"
+          : colOccupied[c] > puzzle.col_counts[c]
+            ? " over"
+            : "";
+      hdr.className = "count-header" + colClass;
       hdr.textContent = String(puzzle.col_counts[c]);
       hdr.title = `Column ${c + 1}: ${colOccupied[c]} / ${puzzle.col_counts[c]} occupied`;
       boardEl.appendChild(hdr);
@@ -1776,7 +1965,13 @@
     // Rows 2..n+1: [row-count] [W-apron] [cells...] [E-apron]
     for (let r = 0; r < n; r++) {
       const rhdr = document.createElement("div");
-      rhdr.className = "count-header" + (rowOccupied[r] === puzzle.row_counts[r] ? " done" : "");
+      const rowClass =
+        rowOccupied[r] === puzzle.row_counts[r]
+          ? " done"
+          : rowOccupied[r] > puzzle.row_counts[r]
+            ? " over"
+            : "";
+      rhdr.className = "count-header" + rowClass;
       rhdr.textContent = String(puzzle.row_counts[r]);
       rhdr.title = `Row ${r + 1}: ${rowOccupied[r]} / ${puzzle.row_counts[r]} occupied`;
       boardEl.appendChild(rhdr);
@@ -1959,6 +2154,9 @@
     } else if (lower === "y") {
       e.preventDefault();
       markOccupied();
+    } else if ((e.key === "Backspace" || e.key === "Delete") && isFreePlay() && state.selected) {
+      e.preventDefault();
+      removeAtCell(state.selected[0], state.selected[1]);
     }
   });
 
@@ -2035,6 +2233,13 @@
 
     if (!wasDrag && state && state.status === "playing") {
       const key = cellKey(r, c);
+      if (isFreePlay()) {
+        // In Free Play, clicking an X or a piece of track removes it!
+        if (state.empty.has(key) || state.occupied.has(key)) {
+          removeAtCell(r, c);
+          return;
+        }
+      }
       if (tapMode === "y" && !state.occupied.has(key) && !state.empty.has(key) && !state.obstacles.has(key)) {
         markOccupied();
       } else if (tapMode === "x" && !state.occupied.has(key) && !state.empty.has(key) && !state.obstacles.has(key)) {
@@ -2162,6 +2367,31 @@
     });
   });
 
+  function setActivePlayMode(mode, { restart = false } = {}) {
+    playMode = mode === "free" ? "free" : "lives";
+    try {
+      localStorage.setItem(PLAY_MODE_KEY, playMode);
+    } catch (_) {}
+    playModeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.playMode === playMode);
+    });
+    if (restart && state) {
+      restartPuzzle();
+      if (isFreePlay()) {
+        setFeedback("Free Play mode — no lives lost! Click any track piece or × to remove it.");
+      } else {
+        setFeedback("3 Lives mode — wrong moves cost a heart and don't show.");
+      }
+    }
+  }
+
+  playModeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.playMode === playMode) return;
+      setActivePlayMode(btn.dataset.playMode, { restart: true });
+    });
+  });
+
   sizeButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const sz = Number(btn.dataset.size);
@@ -2209,6 +2439,7 @@
   }
 
   // Boot: restore puzzle from URL hash (#8-L5-42) if provided, else generate fresh
+  setActivePlayMode(playMode, { restart: false });
   updateSoundButton();
   renderHistory();
   updateNavButtons();
