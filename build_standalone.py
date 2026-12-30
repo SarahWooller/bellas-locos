@@ -10,6 +10,7 @@ Usage:
 from __future__ import annotations
 
 import base64
+import json
 from pathlib import Path
 import re
 
@@ -26,6 +27,15 @@ def build() -> Path:
     app_js = (UI_DIR / "app.js").read_text(encoding="utf-8")
     icon_svg = (UI_DIR / "icons" / "icon.svg").read_bytes()
     icon_data_uri = "data:image/svg+xml;base64," + base64.b64encode(icon_svg).decode("ascii")
+
+    # Inline all painted storybook WebP sprites & 5x4 atlas as data URIs for offline standalone use
+    art_map: dict[str, str] = {}
+    art_dir = UI_DIR / "art"
+    if art_dir.is_dir():
+        for webp_path in sorted(art_dir.glob("*.webp")):
+            b64 = base64.b64encode(webp_path.read_bytes()).decode("ascii")
+            art_map[webp_path.stem] = f"data:image/webp;base64,{b64}"
+    art_json = json.dumps(art_map, separators=(",", ":")).replace("</", "<\\/")
 
     # Prevent accidental </script> or </style> closing sequences inside inline blocks
     safe_css = css.replace("</style>", "<\\/style>")
@@ -62,7 +72,7 @@ def build() -> Path:
     bundled = bundled.replace(css_tag, f"<style>\n{safe_css}\n  </style>", 1)
     bundled = bundled.replace(
         engine_tag,
-        f"<script>window.TRAX_STANDALONE = true;</script>\n  <script>\n{safe_engine}\n  </script>",
+        f"<script>window.TRAX_STANDALONE = true; window.TRAX_ART = {art_json};</script>\n  <script>\n{safe_engine}\n  </script>",
         1,
     )
     bundled = bundled.replace(js_tag, f"<script>\n{safe_app}\n  </script>", 1)

@@ -68,6 +68,15 @@
             <span>Scenic</span>
           </button>
 
+          <button id="btn-map" type="button" class="map-nav-btn" aria-pressed="false" title="5 × 4 Linked Railway Map journey">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/>
+              <line x1="9" y1="3" x2="9" y2="18"/>
+              <line x1="15" y1="6" x2="15" y2="21"/>
+            </svg>
+            <span>Map</span>
+          </button>
+
           <label class="diff-picker" aria-label="Difficulty level">
             <select id="level-select" class="level-select">
               <option value="1">1/10 · Starter</option>
@@ -124,8 +133,80 @@
       </div>
     </header>
 
-    <main class="workspace">
+    <section id="map-view" class="map-view hidden" aria-label="5 by 4 Railway Map">
+      <div class="map-header-card">
+        <div class="map-header-top">
+          <div class="map-title-block">
+            <h2>Countryside Railway Map <span class="map-grid-tag">5 × 4</span></h2>
+            <p id="map-status-line" class="map-status-line">0 / 20 tiles revealed · Tap Tile 1 to begin!</p>
+          </div>
+          <div class="map-badges">
+            <span id="map-progress-pill" class="map-pill">0 / 20</span>
+            <span id="map-level-pill" class="map-pill map-pill-level">Next: 4/10 · Max 7/10</span>
+          </div>
+        </div>
+
+        <div class="map-setup-bar">
+          <div class="map-setup-group">
+            <span class="map-setup-label">Tiles</span>
+            <div class="map-size-selector" role="group" aria-label="Map tile puzzle size">
+              <button type="button" class="map-size-btn active" data-map-size="6">6 × 6</button>
+              <button type="button" class="map-size-btn" data-map-size="8">8 × 8</button>
+            </div>
+          </div>
+
+          <label class="map-setup-group" aria-label="Maximum difficulty ceiling">
+            <span class="map-setup-label">Max</span>
+            <select id="map-max-level" class="level-select map-level-select">
+              <option value="2">2/10 · Very Easy</option>
+              <option value="3">3/10 · Easy</option>
+              <option value="4">4/10 · Gentle</option>
+              <option value="5">5/10 · Moderate</option>
+              <option value="6">6/10 · Medium</option>
+              <option value="7" selected>7/10 · Tricky</option>
+              <option value="8">8/10 · Hard</option>
+              <option value="9">9/10 · Very Hard</option>
+              <option value="10">10/10 · Fiendish</option>
+            </select>
+          </label>
+
+          <button id="btn-new-map" type="button" class="action-btn btn-primary btn-compact">New 5×4 Map</button>
+          <button id="btn-map-close" type="button" class="action-btn btn-compact">Single Puzzle</button>
+        </div>
+      </div>
+
+      <div id="map-finale-banner" class="map-finale-banner hidden" role="status" aria-live="polite">
+        <span id="map-finale-text">All 20 tiles connected! Watch Bella's Loco tour the entire countryside!</span>
+        <div class="map-finale-actions">
+          <button id="btn-map-replay" type="button" class="action-btn btn-primary btn-compact">Replay Full Train</button>
+          <button id="btn-map-finale-new" type="button" class="action-btn btn-compact">New 5×4 Map</button>
+        </div>
+      </div>
+
+      <div class="map-frame">
+        <span class="rivet tl" aria-hidden="true"></span>
+        <span class="rivet tr" aria-hidden="true"></span>
+        <span class="rivet bl" aria-hidden="true"></span>
+        <span class="rivet br" aria-hidden="true"></span>
+        <div id="railway-map-grid" class="railway-map-grid" aria-label="5 by 4 linked railway tiles"></div>
+      </div>
+
+      <p id="map-footnote" class="map-footnote">
+        Solve each Scenic tile to lift the mist and unlock the next linked stretch of track. Clean 3-heart solves jump to your max difficulty; running out of lives unlocks a Scenery Hint and eases upcoming tiles.
+      </p>
+    </section>
+
+    <main id="puzzle-workspace" class="workspace">
       <section class="board-section">
+        <div id="map-play-bar" class="map-play-bar hidden" role="region" aria-label="Active Railway Map tile">
+          <button id="btn-back-to-map" type="button" class="action-btn btn-compact">← Map</button>
+          <span id="map-tile-info" class="map-tile-info">Tile 1/20 · Meadowbrook</span>
+          <div class="map-play-actions">
+            <button id="btn-map-hint" type="button" class="action-btn btn-hint btn-compact hidden" title="Place a scenic obstacle on a non-track square and restore your hearts">Hint (+Scenery)</button>
+            <button id="btn-map-next" type="button" class="action-btn btn-primary btn-compact hidden">Next Tile →</button>
+          </div>
+        </div>
+
         <div id="banner" class="banner hidden" role="status" aria-live="polite"></div>
 
         <div class="board-frame">
@@ -216,6 +297,7 @@
           <h3>Modes &amp; Puzzle Codes</h3>
           <ul>
             <li><strong>Scenic:</strong> Toggle the <strong>Scenic</strong> button next to Bella's Loco for countryside puzzles with ponds, cottages, mountains, and trees—more scenery on easier levels instead of blank rows.</li>
+            <li><strong>5 × 4 Map:</strong> Tap <strong>Map</strong> to link 20 Scenic tiles into one giant countryside railway. Clean 3-heart solves jump up to your chosen ceiling; running out of lives unlocks a <strong>Hint (+Scenery)</strong> and eases upcoming tiles.</li>
             <li><strong>3 Lives:</strong> You start with <strong>3 hearts</strong>. A wrong move loses a heart and does not appear on the board.</li>
             <li><strong>Free Play:</strong> No lives lost—place tracks freely, use either <strong>Tap</strong> mode to remove track or <strong>×</strong>, and the locomotive waits at <strong>S</strong> until your track is complete.</li>
             <li>Click the <strong>Puzzle Code</strong> in the top bar to copy it, or use the <strong>Puzzle Log</strong> to revisit recent and saved puzzles.</li>

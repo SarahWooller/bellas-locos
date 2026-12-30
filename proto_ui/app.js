@@ -29,6 +29,26 @@
   const boardEl = document.getElementById("board");
   const livesEl = document.getElementById("lives");
   const scenicBtnEl = document.getElementById("btn-scenic");
+  const mapNavBtnEl = document.getElementById("btn-map");
+  const mapViewEl = document.getElementById("map-view");
+  const puzzleWorkspaceEl = document.getElementById("puzzle-workspace");
+  const railwayMapGridEl = document.getElementById("railway-map-grid");
+  const mapStatusLineEl = document.getElementById("map-status-line");
+  const mapProgressPillEl = document.getElementById("map-progress-pill");
+  const mapLevelPillEl = document.getElementById("map-level-pill");
+  const mapSizeButtons = Array.from(document.querySelectorAll(".map-size-btn"));
+  const mapMaxLevelEl = document.getElementById("map-max-level");
+  const newMapBtnEl = document.getElementById("btn-new-map");
+  const mapCloseBtnEl = document.getElementById("btn-map-close");
+  const mapFinaleBannerEl = document.getElementById("map-finale-banner");
+  const mapFinaleTextEl = document.getElementById("map-finale-text");
+  const mapReplayBtnEl = document.getElementById("btn-map-replay");
+  const mapFinaleNewBtnEl = document.getElementById("btn-map-finale-new");
+  const mapPlayBarEl = document.getElementById("map-play-bar");
+  const backToMapBtnEl = document.getElementById("btn-back-to-map");
+  const mapTileInfoEl = document.getElementById("map-tile-info");
+  const mapHintBtnEl = document.getElementById("btn-map-hint");
+  const mapNextBtnEl = document.getElementById("btn-map-next");
   const levelSelectEl = document.getElementById("level-select");
   const seedDisplayEl = document.getElementById("seed-display");
   const bookmarkBtnEl = document.getElementById("btn-bookmark");
@@ -1118,7 +1138,7 @@
     }
   }
 
-  function runVictoryTrain() {
+  function runVictoryTrain({ onDone = null } = {}) {
     if (!state) return;
     const chain = traceStartChain();
     if (chain.length < state.puzzle.solution.length) return;
@@ -1137,7 +1157,7 @@
     const runMs = Math.max(1800, Math.min(6200, totalLen * 2.5));
     setTimeout(() => {
       if (!state || state.status !== "won") return;
-      animateAlongPath(12, totalLen - 8, runMs, { showCoach: true });
+      animateAlongPath(12, totalLen - 8, runMs, { showCoach: true, onDone });
     }, 220);
   }
 
@@ -1187,6 +1207,10 @@
       selected: [puzzle.start[0], puzzle.start[1]],
       lives: MAX_LIVES,
       status: "playing", // "playing" | "won" | "lost" | "revealed"
+      mapTileIndex: null,
+      mapHintUnlocked: false,
+      mapHintsUsed: 0,
+      mapLostOnce: false,
     };
   }
 
@@ -1273,7 +1297,11 @@
       state.status = "lost";
       pauseTimer();
       SFX.outOfSteam();
-      setFeedback(`${message} No lives left.`, "error");
+      if (state.mapTileIndex !== null) {
+        onMapTileOutOfLives();
+      } else {
+        setFeedback(`${message} No lives left.`, "error");
+      }
       renderBanner();
     } else {
       SFX.wrong();
@@ -1330,14 +1358,31 @@
       pauseTimer();
       markCurrentPuzzleSolved(timeStr);
       const timeSuffix = timeStr ? ` in ${timeStr}` : "";
-      if (isFreePlay()) {
+      if (state.mapTileIndex !== null) {
+        onMapTileSolved(timeSuffix);
+      } else if (isFreePlay()) {
         setFeedback(`Track complete${timeSuffix} in Free Play! Watch Bella's Loco roll!`, "ok");
       } else {
         const unit = state.lives === 1 ? "life" : "lives";
         setFeedback(`Track complete${timeSuffix} with ${state.lives} ${unit} remaining!`, "ok");
       }
       renderBanner();
-      runVictoryTrain();
+      const wonState = state;
+      const isMapTile = state.mapTileIndex !== null;
+      runVictoryTrain({
+        onDone: isMapTile
+          ? () => {
+              setTimeout(() => {
+                if (state === wonState && state.status === "won" && !mapViewOpen) {
+                  const allDone = Boolean(
+                    railwayMap && railwayMap.tiles.every((t) => t.solved && t.solution)
+                  );
+                  showMapView({ autoRunFinale: allDone });
+                }
+              }, 650);
+            }
+          : null,
+      });
       return true;
     }
 
@@ -1686,14 +1731,24 @@
     state.status = "revealed";
     pauseTimer();
     renderAll();
+    updateMapPlayBar();
     syncLocomotive({ reset: true });
     setFeedback("Solution revealed. Start a New Puzzle or Restart to try again.");
   }
 
   function restartPuzzle() {
     if (!state) return;
+    const prevMapIdx = state.mapTileIndex;
+    const prevHintUnlocked = state.mapHintUnlocked;
+    const prevHintsUsed = state.mapHintsUsed;
+    const prevLostOnce = state.mapLostOnce;
     state = buildInitialState(state.puzzle);
+    state.mapTileIndex = prevMapIdx;
+    state.mapHintUnlocked = prevHintUnlocked;
+    state.mapHintsUsed = prevHintsUsed;
+    state.mapLostOnce = prevLostOnce;
     renderAll();
+    updateMapPlayBar();
     syncLocomotive({ reset: true });
     resetTimerForPuzzle();
     setFeedback(
@@ -1829,11 +1884,9 @@
   }
 
   function renderMeadowDetail(r, c) {
-    // Deterministic gentle grass tuft or tiny meadow flower tucked near a corner
     const seed = state?.puzzle?.seed || 1;
     const h = ((r * 37 + c * 73 + seed * 17) >>> 0) % 11;
     if (h === 0 || h === 4) {
-      // Soft grass tuft bottom-right
       return `<g opacity="0.58" stroke="#78a64c" stroke-width="2.4" stroke-linecap="round" fill="none">
         <path d="M74 86 Q72 78 68 74"/>
         <path d="M78 86 Q79 76 79 72"/>
@@ -1841,7 +1894,6 @@
       </g>`;
     }
     if (h === 2) {
-      // Soft grass tuft top-left
       return `<g opacity="0.52" stroke="#78a64c" stroke-width="2.2" stroke-linecap="round" fill="none">
         <path d="M16 26 Q14 19 11 16"/>
         <path d="M20 26 Q21 18 22 14"/>
@@ -1849,7 +1901,6 @@
       </g>`;
     }
     if (h === 7) {
-      // Tiny white meadow daisy tucked in bottom-left
       return `<g opacity="0.85">
         <circle cx="19" cy="80" r="2.6" fill="#ffffff"/>
         <circle cx="24" cy="80" r="2.6" fill="#ffffff"/>
@@ -1859,7 +1910,6 @@
       </g>`;
     }
     if (h === 9) {
-      // Tiny golden buttercup tucked in top-right
       return `<g opacity="0.8">
         <circle cx="79" cy="20" r="2.5" fill="#fde047"/>
         <circle cx="83" cy="20" r="2.5" fill="#fde047"/>
@@ -1869,6 +1919,13 @@
       </g>`;
     }
     return "";
+  }
+
+  function mapAtlasUrl() {
+    if (window.TRAX_ART && window.TRAX_ART["map-atlas"]) {
+      return window.TRAX_ART["map-atlas"];
+    }
+    return "art/map-atlas.webp";
   }
 
   function renderWaterTile(r, c, waterKind) {
@@ -1908,7 +1965,6 @@
     if (connW) addArm(50, 50, 0, 50);
     if (connE) addArm(50, 50, 100, 50);
 
-    // Gentle animated water ripples
     const ripples = `
       <g class="water-ripple" stroke="rgba(255, 255, 255, 0.72)" stroke-width="2.4" stroke-linecap="round" fill="none">
         <path d="M31 41 Q38 37 45 41"/>
@@ -1916,7 +1972,6 @@
       </g>
     `;
 
-    // Charming deterministic pond/river flora or tiny duck on the first pond square
     const obsList = state.puzzle.obstacles || [];
     const firstPond = obsList.find(([or, oc]) => getObstacleKind(cellKey(or, oc)) === "pond");
     const isFirstPond = firstPond && firstPond[0] === r && firstPond[1] === c;
@@ -1925,7 +1980,6 @@
 
     let charm = "";
     if (isFirstPond && !isRiver) {
-      // Adorable tiny yellow duck floating on the pond!
       charm = `
         <g class="duck-bob">
           <ellipse cx="52" cy="56" rx="12" ry="7.5" fill="#facc15" stroke="#b45309" stroke-width="1.4"/>
@@ -1936,7 +1990,6 @@
         </g>
       `;
     } else if (h === 1 || h === 3) {
-      // Green lily pad with a tiny pink water-lily blossom
       charm = `
         <g>
           <path d="M58 46 A11 11 0 1 1 48 36 L50 47 Z" fill="#4f9d53" stroke="#2f6f35" stroke-width="1.2"/>
@@ -1958,25 +2011,18 @@
 
     return `
       <g>
-        <!-- Soft garden shadow & gravel path -->
         <ellipse cx="50" cy="83" rx="34" ry="10" fill="rgba(54, 83, 20, 0.24)"/>
         <ellipse cx="42" cy="85" rx="8" ry="4" fill="#dfd4be"/>
-        <!-- Brick chimney & curling smoke wisp -->
         <rect x="63" y="21" width="9" height="19" rx="1.5" fill="#9a4633" stroke="#6b2d1f" stroke-width="1.5"/>
         <circle class="chimney-puff" cx="68" cy="15" r="4.5" fill="rgba(255, 255, 255, 0.88)"/>
-        <!-- Cottage walls -->
         <rect x="24" y="48" width="52" height="33" rx="2.5" fill="${wallFill}" stroke="#8c7355" stroke-width="2"/>
-        <!-- Pitched roof -->
         <polygon points="15,51 50,22 85,51" fill="${roofFill}" stroke="${roofStroke}" stroke-width="2.4" stroke-linejoin="round"/>
         <line x1="25" y1="45" x2="75" y2="45" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
-        <!-- Arched wooden door -->
         <path d="M35 81 L35 63 A7 7 0 0 1 49 63 L49 81 Z" fill="#8b5a2b" stroke="#5c391a" stroke-width="1.8"/>
         <circle cx="45.5" cy="70" r="1.4" fill="#f5d896"/>
-        <!-- Warm sunlit paned window -->
         <rect x="55" y="57" width="14" height="13" rx="2" fill="#fde68a" stroke="#7c5634" stroke-width="1.8"/>
         <line x1="62" y1="57" x2="62" y2="70" stroke="#7c5634" stroke-width="1.3"/>
         <line x1="55" y1="63.5" x2="69" y2="63.5" stroke="#7c5634" stroke-width="1.3"/>
-        <!-- Cozy garden bushes -->
         <circle cx="21" cy="79" r="7" fill="#539344" stroke="#2f6629" stroke-width="1.5"/>
         <circle cx="79" cy="79" r="6.5" fill="#4c8c3e" stroke="#2f6629" stroke-width="1.5"/>
       </g>
@@ -1990,18 +2036,12 @@
 
     return `
       <g${gAttr}>
-        <!-- Alpine base shadow -->
         <ellipse cx="50" cy="84" rx="39" ry="9" fill="rgba(54, 83, 20, 0.22)"/>
-        <!-- Secondary distant peak (right) -->
         <polygon points="44,83 70,35 92,83" fill="#7c90a6" stroke="#475569" stroke-width="2" stroke-linejoin="round"/>
         <polygon points="70,35 61,51 67,49 71,53 76,48 79,52" fill="#f8fafc"/>
-        <!-- Primary tall peak (left-center) -->
         <polygon points="10,84 44,18 78,84" fill="#5d738b" stroke="#334155" stroke-width="2.2" stroke-linejoin="round"/>
-        <!-- Sunlit left facet -->
         <polygon points="10,84 44,18 44,84" fill="#748ca6" opacity="0.58"/>
-        <!-- Crisp snowcap -->
         <polygon points="44,18 32,42 39,39 44,44 50,39 56,42" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" stroke-linejoin="round"/>
-        <!-- Tiny foothill spruce -->
         <polygon points="18,84 25,65 32,84" fill="#2e6f40" stroke="#1b4d2b" stroke-width="1.3" stroke-linejoin="round"/>
         <polygon points="74,84 80,69 86,84" fill="#377d49" stroke="#1b4d2b" stroke-width="1.3" stroke-linejoin="round"/>
       </g>
@@ -2015,17 +2055,13 @@
 
     return `
       <g${gAttr}>
-        <!-- Forest floor shadow -->
         <ellipse cx="50" cy="83" rx="35" ry="9" fill="rgba(45, 76, 26, 0.26)"/>
-        <!-- Back-left pine -->
         <rect x="27" y="64" width="6" height="16" rx="1.5" fill="#7c4f2b"/>
         <polygon points="14,68 30,36 46,68" fill="#3b8347" stroke="#22572d" stroke-width="1.7" stroke-linejoin="round"/>
         <polygon points="18,52 30,27 42,52" fill="#4b9956" stroke="#22572d" stroke-width="1.6" stroke-linejoin="round"/>
-        <!-- Back-right pine -->
         <rect x="67" y="65" width="6" height="15" rx="1.5" fill="#7c4f2b"/>
         <polygon points="54,69 70,39 86,69" fill="#2f743c" stroke="#1d4d27" stroke-width="1.7" stroke-linejoin="round"/>
         <polygon points="58,54 70,31 82,54" fill="#3e8c4c" stroke="#1d4d27" stroke-width="1.6" stroke-linejoin="round"/>
-        <!-- Center tall evergreen -->
         <rect x="46.5" y="68" width="7" height="16" rx="1.5" fill="#6b4222"/>
         <polygon points="29,73 50,35 71,73" fill="#286b37" stroke="#184723" stroke-width="1.9" stroke-linejoin="round"/>
         <polygon points="34,56 50,24 66,56" fill="#368446" stroke="#184723" stroke-width="1.8" stroke-linejoin="round"/>
@@ -2081,7 +2117,6 @@
   }
 
   function buildApronStubSvg(edgeSide) {
-    // Draws a short track stub inside the apron touching the board border
     if (edgeSide === "N" || edgeSide === "S") {
       const y1 = edgeSide === "N" ? 50 : 0;
       const y2 = edgeSide === "N" ? 100 : 50;
@@ -2254,14 +2289,25 @@
       `;
     } else if (state.status === "lost") {
       bannerEl.className = "banner lost";
-      bannerEl.innerHTML = `
-        <span>Out of steam! No lives left.</span>
-        <div class="banner-actions">
-          <button class="action-btn" data-banner="restart">Try Again</button>
-          <button class="action-btn" data-banner="reveal">Reveal Solution</button>
-          <button class="action-btn btn-primary" data-banner="new">New Puzzle</button>
-        </div>
-      `;
+      if (state.mapTileIndex !== null) {
+        bannerEl.innerHTML = `
+          <span>Out of steam! Add a Scenery Hint to keep going (and upcoming tiles are now gentler).</span>
+          <div class="banner-actions">
+            <button class="action-btn btn-hint" data-banner="hint">Hint (+Scenery)</button>
+            <button class="action-btn" data-banner="restart">Try Again</button>
+            <button class="action-btn" data-banner="map">← Map</button>
+          </div>
+        `;
+      } else {
+        bannerEl.innerHTML = `
+          <span>Out of steam! No lives left.</span>
+          <div class="banner-actions">
+            <button class="action-btn" data-banner="restart">Try Again</button>
+            <button class="action-btn" data-banner="reveal">Reveal Solution</button>
+            <button class="action-btn btn-primary" data-banner="new">New Puzzle</button>
+          </div>
+        `;
+      }
     } else {
       bannerEl.className = "banner hidden";
       bannerEl.innerHTML = "";
@@ -2451,8 +2497,12 @@
     // On phones, also ensure the board + Tap Mode bar fit vertically without clipping
     if (compact && vh > 360) {
       const topH = topbarEl ? topbarEl.getBoundingClientRect().height : 120;
+      const mapBarH =
+        mapPlayBarEl && !mapPlayBarEl.classList.contains("hidden")
+          ? mapPlayBarEl.getBoundingClientRect().height + 8
+          : 0;
       const quickH = quickBarEl ? quickBarEl.getBoundingClientRect().height : 40;
-      const availH = vh - topH - quickH - frameExtraY - 34;
+      const availH = vh - topH - mapBarH - quickH - frameExtraY - 34;
       if (availH > 180) {
         const maxCellH = Math.floor((availH - headerSize - 2 * apronSize) / n);
         cellSize = Math.min(cellSize, maxCellH);
@@ -2508,12 +2558,657 @@
     return typeof window.TraxEngine !== "undefined";
   }
 
+  // ---- 5 x 4 Linked Railway Map Mode ----
+  const MAP_STORAGE_KEY = "bellasLoco.railwayMap.v1";
+  let railwayMap = null;
+  let mapViewOpen = false;
+  let mapSetupSize = 6;
+  let mapSetupMaxLevel = 7;
+  let mapLocoRafId = null;
+
+  function loadSavedRailwayMap() {
+    try {
+      const raw = localStorage.getItem(MAP_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (
+        parsed &&
+        (parsed.tileSize === 6 || parsed.tileSize === 8) &&
+        Array.isArray(parsed.tiles) &&
+        parsed.tiles.length === 20
+      ) {
+        return parsed;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function saveRailwayMap() {
+    if (!railwayMap) return;
+    try {
+      localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify(railwayMap));
+    } catch (_) {}
+  }
+
+  function createNewRailwayMap({ tileSize = mapSetupSize, maxLevel = mapSetupMaxLevel, seed = null } = {}) {
+    if (!useLocalEngine() || typeof window.TraxEngine.generateRailwayMap !== "function") return null;
+    const raw = window.TraxEngine.generateRailwayMap({
+      seed,
+      cols: 5,
+      rows: 4,
+      tileSize,
+      maxLevel,
+    });
+    railwayMap = {
+      ...raw,
+      currentLevel: raw.startLevel,
+      unlockedIndex: 0,
+      tiles: raw.tiles.map((t) => ({
+        ...t,
+        solved: false,
+        cleanSolve: false,
+        solvedLevel: null,
+        solution: null,
+        obstacles: null,
+        obstacleKinds: null,
+        waterKind: null,
+      })),
+    };
+    mapSetupSize = railwayMap.tileSize;
+    mapSetupMaxLevel = railwayMap.maxLevel;
+    saveRailwayMap();
+    return railwayMap;
+  }
+
+  function ensureRailwayMap() {
+    if (railwayMap) return railwayMap;
+    railwayMap = loadSavedRailwayMap();
+    if (railwayMap) {
+      mapSetupSize = railwayMap.tileSize;
+      mapSetupMaxLevel = railwayMap.maxLevel;
+      return railwayMap;
+    }
+    return createNewRailwayMap({ tileSize: 6, maxLevel: 7 });
+  }
+
+  function cancelMapLocoAnim() {
+    if (mapLocoRafId !== null) {
+      cancelAnimationFrame(mapLocoRafId);
+      mapLocoRafId = null;
+    }
+  }
+
+  function exitMapTileMode() {
+    if (state) {
+      state.mapTileIndex = null;
+      state.mapHintUnlocked = false;
+    }
+    if (mapPlayBarEl) mapPlayBarEl.classList.add("hidden");
+  }
+
+  function updateMapPlayBar() {
+    if (!mapPlayBarEl) return;
+    if (!state || state.mapTileIndex === null || !railwayMap) {
+      mapPlayBarEl.classList.add("hidden");
+      return;
+    }
+    const tile = railwayMap.tiles[state.mapTileIndex];
+    if (!tile) {
+      mapPlayBarEl.classList.add("hidden");
+      return;
+    }
+    mapPlayBarEl.classList.remove("hidden");
+    const lvl = state.puzzle.level;
+    const hintTag = state.mapHintsUsed > 0 ? ` · ${state.mapHintsUsed} hint${state.mapHintsUsed > 1 ? "s" : ""}` : "";
+    if (mapTileInfoEl) {
+      mapTileInfoEl.textContent = `Tile ${tile.index + 1}/20 · ${tile.name} · ${lvl}/10${hintTag}`;
+    }
+    if (mapHintBtnEl) {
+      const showHint = state.mapHintUnlocked && state.status !== "won" && state.status !== "revealed";
+      mapHintBtnEl.classList.toggle("hidden", !showHint);
+    }
+    if (mapNextBtnEl) {
+      const showNext = state.status === "won";
+      mapNextBtnEl.classList.toggle("hidden", !showNext);
+      if (showNext) {
+        const allDone = railwayMap.unlockedIndex >= railwayMap.tiles.length;
+        mapNextBtnEl.textContent = allDone ? "View 5×4 Finale!" : "Next Tile →";
+      }
+    }
+  }
+
+  function onMapTileOutOfLives() {
+    if (!state || state.mapTileIndex === null || !railwayMap) return;
+    state.mapHintUnlocked = true;
+    const tileIdx = state.mapTileIndex;
+    let easedNote = "";
+    if (!state.mapLostOnce && tileIdx === railwayMap.unlockedIndex) {
+      state.mapLostOnce = true;
+      const nextLvl = Math.max(1, railwayMap.currentLevel - 2);
+      if (nextLvl < railwayMap.currentLevel) {
+        railwayMap.currentLevel = nextLvl;
+        saveRailwayMap();
+        easedNote = ` Upcoming tiles eased to ${nextLvl}/10.`;
+      }
+    }
+    updateMapPlayBar();
+    setFeedback(
+      `Out of steam! Tap Hint (+Scenery) to place an obstacle and restore 3 hearts.${easedNote}`,
+      "error"
+    );
+  }
+
+  function applyMapSceneryHint() {
+    if (!state || state.mapTileIndex === null || !state.mapHintUnlocked) return;
+    if (state.status === "won" || state.status === "revealed") return;
+
+    const n = state.puzzle.size;
+    const freshCands = [];
+    const fallbackCands = [];
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        const k = cellKey(r, c);
+        if (state.solutionCells.has(k) || state.obstacles.has(k)) continue;
+        if (!state.empty.has(k)) freshCands.push([r, c]);
+        else fallbackCands.push([r, c]);
+      }
+    }
+
+    const pool = freshCands.length > 0 ? freshCands : fallbackCands;
+    state.lives = MAX_LIVES;
+    state.status = "playing";
+
+    if (pool.length === 0) {
+      renderAll();
+      updateMapPlayBar();
+      setFeedback("All non-track squares are already marked — 3 hearts restored!", "ok");
+      return;
+    }
+
+    const [hr, hc] = pool[Math.floor(Math.random() * pool.length)];
+    const hk = cellKey(hr, hc);
+    const landKinds = ["cottage", "mountain", "trees"];
+    const kind = landKinds[Math.floor(Math.random() * landKinds.length)];
+
+    state.empty.delete(hk);
+    state.obstacles.add(hk);
+    state.obstacleKinds[hk] = kind;
+    state.puzzle.obstacles.push([hr, hc]);
+    if (!state.puzzle.obstacle_kinds) state.puzzle.obstacle_kinds = {};
+    state.puzzle.obstacle_kinds[hk] = kind;
+    state.mapHintsUsed++;
+    state.selected = [hr, hc];
+
+    SFX.markY();
+    renderAll();
+    updateMapPlayBar();
+    resumeTimer();
+    const label = kind === "cottage" ? "a cottage" : kind === "mountain" ? "a mountain" : "pine woods";
+    setFeedback(`Hint placed ${label} at Row ${hr + 1}, Col ${hc + 1} — 3 hearts restored!`, "ok");
+  }
+
+  function onMapTileSolved(timeSuffix) {
+    if (!state || state.mapTileIndex === null || !railwayMap) return;
+    const idx = state.mapTileIndex;
+    const tile = railwayMap.tiles[idx];
+    if (!tile) return;
+
+    const wasFrontier = idx === railwayMap.unlockedIndex;
+    const isClean = !isFreePlay() && state.lives === MAX_LIVES && !state.mapLostOnce && state.mapHintsUsed === 0;
+
+    tile.solved = true;
+    tile.cleanSolve = Boolean(tile.cleanSolve || isClean);
+    tile.solvedLevel = state.puzzle.level;
+    tile.solution = state.puzzle.solution.map(([r, c]) => [r, c]);
+    tile.obstacles = (state.puzzle.obstacles || []).map(([r, c]) => [r, c]);
+    tile.obstacleKinds = { ...(state.obstacleKinds || {}) };
+    tile.waterKind = state.waterKind || null;
+
+    let diffNote = "";
+    if (wasFrontier) {
+      railwayMap.unlockedIndex = Math.min(railwayMap.tiles.length, idx + 1);
+      if (isClean) {
+        railwayMap.currentLevel = railwayMap.maxLevel;
+        diffNote = ` Clean 3-heart solve — jumping to ${railwayMap.maxLevel}/10!`;
+      } else if (isFreePlay()) {
+        railwayMap.currentLevel = Math.min(railwayMap.maxLevel, railwayMap.currentLevel + 1);
+      }
+      // If 1–2 lives were lost (without running out), hold currentLevel steady.
+      // If lives ran out earlier, currentLevel was already lowered by -2.
+    }
+    saveRailwayMap();
+    updateMapPlayBar();
+
+    const allDone = railwayMap.tiles.every((t) => t.solved && t.solution);
+    if (allDone) {
+      setFeedback(`All 20 tiles connected${timeSuffix}! Returning to the map for the grand train journey…`, "ok");
+    } else {
+      setFeedback(`Tile ${idx + 1}/20 (${tile.name}) revealed${timeSuffix}!${diffNote} Returning to map…`, "ok");
+    }
+  }
+
+  function buildTileTrackPathD(solution, startEdge, endEdge, offsetX = 0, offsetY = 0) {
+    if (!solution || solution.length < 2) return "";
+    const edgePt = (r, c, dir) => {
+      const x0 = offsetX + c * 100;
+      const y0 = offsetY + r * 100;
+      if (dir === "N") return [x0 + 50, y0];
+      if (dir === "S") return [x0 + 50, y0 + 100];
+      if (dir === "W") return [x0, y0 + 50];
+      return [x0 + 100, y0 + 50];
+    };
+
+    const [sr, sc] = solution[0];
+    const [sx, sy] = edgePt(sr, sc, startEdge);
+    const parts = [`M ${sx} ${sy}`];
+
+    for (let i = 0; i < solution.length; i++) {
+      const [r, c] = solution[i];
+      const inDir = i === 0 ? startEdge : dirBetween(solution[i], solution[i - 1]);
+      const outDir = i < solution.length - 1 ? dirBetween(solution[i], solution[i + 1]) : endEdge;
+      const [ox, oy] = edgePt(r, c, outDir);
+      const turnKey = `${inDir}>${outDir}`;
+      if (turnKey in TURN_SWEEP) {
+        parts.push(`A 50 50 0 0 ${TURN_SWEEP[turnKey]} ${ox} ${oy}`);
+      } else {
+        parts.push(`L ${ox} ${oy}`);
+      }
+    }
+    return parts.join(" ");
+  }
+
+  function renderMiniTileSvg(tile, status, tileSize) {
+    const dim = tileSize * 100;
+
+    if (status === "locked") {
+      // Unexplored tiles display their exact continuous slice of the painted 5x4 countryside atlas!
+      return "";
+    }
+
+    if (status === "unlocked") {
+      // Draw a crisp vintage incoming rail stub on the tile's entry border
+      const [er, ec] = tile.entryCoord;
+      const x0 = ec * 100;
+      const y0 = er * 100;
+      let stub = "";
+      if (tile.entryEdge === "N") {
+        stub = `<line x1="${x0 + 50}" y1="${y0}" x2="${x0 + 50}" y2="${y0 + 70}" stroke="rgba(255, 250, 236, 0.9)" stroke-width="40"/>
+                <line x1="${x0 + 40}" y1="${y0}" x2="${x0 + 40}" y2="${y0 + 68}" stroke="#3e2f22" stroke-width="7"/>
+                <line x1="${x0 + 60}" y1="${y0}" x2="${x0 + 60}" y2="${y0 + 68}" stroke="#3e2f22" stroke-width="7"/>`;
+      } else if (tile.entryEdge === "S") {
+        stub = `<line x1="${x0 + 50}" y1="${y0 + 100}" x2="${x0 + 50}" y2="${y0 + 30}" stroke="rgba(255, 250, 236, 0.9)" stroke-width="40"/>
+                <line x1="${x0 + 40}" y1="${y0 + 100}" x2="${x0 + 40}" y2="${y0 + 32}" stroke="#3e2f22" stroke-width="7"/>
+                <line x1="${x0 + 60}" y1="${y0 + 100}" x2="${x0 + 60}" y2="${y0 + 32}" stroke="#3e2f22" stroke-width="7"/>`;
+      } else if (tile.entryEdge === "W") {
+        stub = `<line x1="${x0}" y1="${y0 + 50}" x2="${x0 + 70}" y2="${y0 + 50}" stroke="rgba(255, 250, 236, 0.9)" stroke-width="40"/>
+                <line x1="${x0}" y1="${y0 + 40}" x2="${x0 + 68}" y2="${y0 + 40}" stroke="#3e2f22" stroke-width="7"/>
+                <line x1="${x0}" y1="${y0 + 60}" x2="${x0 + 68}" y2="${y0 + 60}" stroke="#3e2f22" stroke-width="7"/>`;
+      } else {
+        stub = `<line x1="${x0 + 100}" y1="${y0 + 50}" x2="${x0 + 30}" y2="${y0 + 50}" stroke="rgba(255, 250, 236, 0.9)" stroke-width="40"/>
+                <line x1="${x0 + 100}" y1="${y0 + 40}" x2="${x0 + 32}" y2="${y0 + 40}" stroke="#3e2f22" stroke-width="7"/>
+                <line x1="${x0 + 100}" y1="${y0 + 60}" x2="${x0 + 32}" y2="${y0 + 60}" stroke="#3e2f22" stroke-width="7"/>`;
+      }
+      return `<svg viewBox="0 0 ${dim} ${dim}" aria-hidden="true">${stub}</svg>`;
+    }
+
+    // Solved tile: mist lifts cleanly over the painted vintage countryside atlas,
+    // leaving a classic cartographic railway line inked seamlessly across the landscape!
+    const trackD = buildTileTrackPathD(tile.solution, tile.entryEdge, tile.exitEdge, 0, 0);
+    const trackSvg = trackD
+      ? `<path d="${trackD}" fill="none" stroke="rgba(255, 250, 236, 0.86)" stroke-width="42" stroke-linecap="butt" stroke-linejoin="round"/>
+         <path d="${trackD}" fill="none" stroke="#6b4a2e" stroke-width="32" stroke-dasharray="9 19" stroke-linecap="butt"/>
+         <path d="${trackD}" fill="none" stroke="#3a2c20" stroke-width="22" stroke-linecap="butt" stroke-linejoin="round"/>
+         <path d="${trackD}" fill="none" stroke="#f5ebd4" stroke-width="9" stroke-linecap="butt" stroke-linejoin="round"/>`
+      : "";
+
+    let endCaps = "";
+    if (tile.index === 0 && tile.solution && tile.solution.length > 0) {
+      const [sr, sc] = tile.solution[0];
+      endCaps += `<circle cx="${sc * 100 + 50}" cy="${sr * 100 + 50}" r="34" fill="#1e7545" stroke="#fffaf0" stroke-width="8"/>
+                  <circle cx="${sc * 100 + 50}" cy="${sr * 100 + 50}" r="38" fill="none" stroke="#4a3723" stroke-width="3"/>`;
+    }
+    if (tile.index === 19 && tile.solution && tile.solution.length > 0) {
+      const [er, ec] = tile.solution[tile.solution.length - 1];
+      endCaps += `<circle cx="${ec * 100 + 50}" cy="${er * 100 + 50}" r="34" fill="#be5520" stroke="#fffaf0" stroke-width="8"/>
+                  <circle cx="${ec * 100 + 50}" cy="${er * 100 + 50}" r="38" fill="none" stroke="#4a3723" stroke-width="3"/>`;
+    }
+
+    return `<svg viewBox="0 0 ${dim} ${dim}" aria-hidden="true">${trackSvg}${endCaps}</svg>`;
+  }
+
+  function renderRailwayMapView({ autoRunFinale = false } = {}) {
+    const map = ensureRailwayMap();
+    if (!map || !railwayMapGridEl) return;
+    cancelMapLocoAnim();
+
+    const solvedCount = map.tiles.filter((t) => t.solved).length;
+    const cleanCount = map.tiles.filter((t) => t.cleanSolve).length;
+    const allSolved = solvedCount === map.tiles.length;
+
+    if (mapProgressPillEl) {
+      mapProgressPillEl.textContent = `${solvedCount} / ${map.tiles.length}`;
+    }
+    if (mapLevelPillEl) {
+      mapLevelPillEl.textContent = allSolved
+        ? `★ ${cleanCount} clean · ${map.tileSize}×${map.tileSize}`
+        : `Next: ${map.currentLevel}/10 · Max ${map.maxLevel}/10`;
+    }
+    if (mapStatusLineEl) {
+      if (allSolved) {
+        mapStatusLineEl.textContent = `Complete! ${map.code} (${map.tileSize}×${map.tileSize} Scenic) · ${cleanCount}/20 clean 3-heart solves.`;
+      } else {
+        const nextTile = map.tiles[map.unlockedIndex];
+        mapStatusLineEl.textContent = `${map.code} · Tap Tile ${nextTile.index + 1} (${nextTile.name}) to extend the railway!`;
+      }
+    }
+
+    mapSizeButtons.forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.dataset.mapSize) === mapSetupSize);
+    });
+    if (mapMaxLevelEl) {
+      mapMaxLevelEl.value = String(mapSetupMaxLevel);
+    }
+
+    if (mapFinaleBannerEl) {
+      mapFinaleBannerEl.classList.toggle("hidden", !allSolved);
+      if (allSolved && mapFinaleTextEl) {
+        mapFinaleTextEl.textContent = `All 20 tiles connected (${cleanCount} clean 3-heart solves)! Watch Bella's Loco tour the entire 5×4 map!`;
+      }
+    }
+
+    // Index tiles by (mr, mc) so we render in exact 5 columns x 4 rows grid order
+    const byPos = new Map();
+    for (const t of map.tiles) {
+      byPos.set(`${t.mr},${t.mc}`, t);
+    }
+
+    // Paint the continuous vintage countryside atlas across the entire 5x4 grid underneath!
+    const atlasSrc = mapAtlasUrl();
+    if (atlasSrc) {
+      railwayMapGridEl.style.backgroundImage = `url("${atlasSrc}")`;
+    }
+
+    railwayMapGridEl.textContent = "";
+    for (let mr = 0; mr < map.rows; mr++) {
+      for (let mc = 0; mc < map.cols; mc++) {
+        const tile = byPos.get(`${mr},${mc}`);
+        const status = tile.solved
+          ? "solved"
+          : tile.index === map.unlockedIndex
+            ? "unlocked"
+            : "locked";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `map-tile ${status}`;
+        btn.disabled = status === "locked";
+        btn.title =
+          status === "solved"
+            ? `${tile.name} (Solved · ${tile.solvedLevel}/10) — click to replay`
+            : status === "unlocked"
+              ? `${tile.name} — click to play (${map.currentLevel}/10 Scenic)`
+              : "Solve earlier tiles along the line to clear the mist";
+
+        btn.innerHTML = renderMiniTileSvg(tile, status, map.tileSize);
+
+        if (tile.cleanSolve) {
+          const star = document.createElement("span");
+          star.className = "map-tile-star";
+          star.textContent = "★";
+          star.title = "Solved cleanly with all 3 hearts";
+          btn.appendChild(star);
+        }
+
+        if (status === "unlocked") {
+          const cta = document.createElement("div");
+          cta.className = "map-tile-cta";
+          const pin = document.createElement("span");
+          pin.className = "map-tile-pin";
+          pin.textContent = tile.index === 0 ? "Start" : "Play";
+          const nameEl = document.createElement("span");
+          nameEl.className = "map-tile-name";
+          nameEl.textContent = tile.name;
+          cta.appendChild(pin);
+          cta.appendChild(nameEl);
+          btn.appendChild(cta);
+        }
+
+        if (status !== "locked") {
+          btn.addEventListener("click", () => openMapTile(tile.index));
+        }
+
+        railwayMapGridEl.appendChild(btn);
+      }
+    }
+
+    if (allSolved && autoRunFinale) {
+      runMapFinaleTrain();
+    }
+  }
+
+  function runMapFinaleTrain() {
+    if (!railwayMap || !railwayMapGridEl) return;
+    if (!railwayMap.tiles.every((t) => t.solved && t.solution)) return;
+    cancelMapLocoAnim();
+
+    const prevOverlay = railwayMapGridEl.querySelector(".map-loco-overlay");
+    if (prevOverlay) prevOverlay.remove();
+
+    const sz = railwayMap.tileSize;
+    const totalW = railwayMap.cols * sz * 100;
+    const totalH = railwayMap.rows * sz * 100;
+
+    // Build ONE unbroken continuous centerline path across all 20 linked tiles!
+    const segs = [];
+    for (let i = 0; i < railwayMap.tiles.length; i++) {
+      const t = railwayMap.tiles[i];
+      const d = buildTileTrackPathD(t.solution, t.entryEdge, t.exitEdge, t.mc * sz * 100, t.mr * sz * 100);
+      if (i === 0) {
+        segs.push(d);
+      } else {
+        // Strip leading "M x y " so the path continues seamlessly without a break!
+        segs.push(d.replace(/^M\s+[\d.\-]+\s+[\d.\-]+\s*/, ""));
+      }
+    }
+
+    const overlay = document.createElementNS(SVG_NS, "svg");
+    overlay.setAttribute("class", "map-loco-overlay");
+    overlay.setAttribute("viewBox", `0 0 ${totalW} ${totalH}`);
+    overlay.setAttribute("aria-hidden", "true");
+
+    const pathEl = document.createElementNS(SVG_NS, "path");
+    pathEl.setAttribute("d", segs.join(" "));
+    pathEl.setAttribute("fill", "none");
+    pathEl.setAttribute("stroke", "none");
+
+    const scale = sz === 8 ? 2.8 : 2.2;
+
+    // Soft sunlit trail painted behind Bella's Loco as it completes the full 20-tile journey
+    const trailEl = document.createElementNS(SVG_NS, "path");
+    trailEl.setAttribute("d", segs.join(" "));
+    trailEl.setAttribute("fill", "none");
+    trailEl.setAttribute("stroke", "rgba(253, 224, 71, 0.52)");
+    trailEl.setAttribute("stroke-width", String(18 * scale));
+    trailEl.setAttribute("stroke-linecap", "round");
+    trailEl.setAttribute("stroke-linejoin", "round");
+
+    const coach1G = document.createElementNS(SVG_NS, "g");
+    coach1G.innerHTML = `<g transform="scale(${scale})">${coachGroupEl.innerHTML}</g>`;
+    coach1G.style.display = "none";
+
+    const coach2G = document.createElementNS(SVG_NS, "g");
+    coach2G.innerHTML = `<g transform="scale(${scale})">${coachGroupEl.innerHTML}</g>`;
+    coach2G.style.display = "none";
+
+    const locoG = document.createElementNS(SVG_NS, "g");
+    locoG.innerHTML = `<g transform="scale(${scale})">${locoGroupEl.innerHTML}</g>`;
+
+    const puffsG = document.createElementNS(SVG_NS, "g");
+
+    overlay.appendChild(pathEl);
+    overlay.appendChild(trailEl);
+    overlay.appendChild(coach2G);
+    overlay.appendChild(coach1G);
+    overlay.appendChild(locoG);
+    overlay.appendChild(puffsG);
+    railwayMapGridEl.appendChild(overlay);
+
+    const totalLen = pathEl.getTotalLength();
+    if (!totalLen) return;
+
+    trailEl.setAttribute("stroke-dasharray", `${totalLen}`);
+    trailEl.setAttribute("stroke-dashoffset", `${totalLen}`);
+
+    // Start gently at the opening border, whistle, and chug across all 20 tiles
+    SFX.whistle();
+    const durationMs = Math.max(16000, Math.min(28000, totalLen * 0.65));
+    const startTime = performance.now();
+    let lastPuff = 0;
+
+    function spawnMapPuff(pose, radius) {
+      const rad = (pose.angle * Math.PI) / 180;
+      const px = pose.x + Math.cos(rad) * 19 * scale;
+      const py = pose.y + Math.sin(rad) * 19 * scale;
+      const puff = document.createElementNS(SVG_NS, "circle");
+      puff.setAttribute("class", "steam-puff");
+      puff.setAttribute("cx", px.toFixed(1));
+      puff.setAttribute("cy", py.toFixed(1));
+      puff.setAttribute("r", String(radius));
+      puff.setAttribute("fill", "rgba(255, 255, 255, 0.92)");
+      puff.setAttribute("stroke", "rgba(186, 204, 218, 0.65)");
+      puff.setAttribute("stroke-width", String(1.2 * scale));
+      puffsG.appendChild(puff);
+      setTimeout(() => {
+        if (puff.parentNode) puff.parentNode.removeChild(puff);
+      }, 980);
+    }
+
+    function tick(now) {
+      if (!mapViewOpen || !overlay.isConnected) {
+        mapLocoRafId = null;
+        return;
+      }
+      const rawT = Math.min(1, (now - startTime) / durationMs);
+      // Smooth ease-in at Start Station and ease-out arriving at Grand Terminus
+      const eased =
+        rawT < 0.04
+          ? (rawT / 0.04) * (rawT / 0.04) * 0.04
+          : rawT > 0.96
+            ? 1 - Math.pow((1 - rawT) / 0.04, 2) * 0.04
+            : rawT;
+
+      const d = eased * totalLen;
+      const pose = samplePoseAt(pathEl, d, totalLen);
+      applyGroupPose(locoG, pose);
+      trailEl.setAttribute("stroke-dashoffset", String(Math.max(0, totalLen - d)));
+
+      const c1Dist = d - 56 * scale;
+      if (c1Dist >= 0) {
+        coach1G.style.display = "";
+        applyGroupPose(coach1G, samplePoseAt(pathEl, c1Dist, totalLen));
+      } else {
+        coach1G.style.display = "none";
+      }
+
+      const c2Dist = d - 106 * scale;
+      if (c2Dist >= 0) {
+        coach2G.style.display = "";
+        applyGroupPose(coach2G, samplePoseAt(pathEl, c2Dist, totalLen));
+      } else {
+        coach2G.style.display = "none";
+      }
+
+      if (now - lastPuff >= 220) {
+        lastPuff = now;
+        spawnMapPuff(pose, 6.5 * scale);
+        SFX.chuff(true);
+      }
+
+      if (rawT < 1) {
+        mapLocoRafId = requestAnimationFrame(tick);
+      } else {
+        mapLocoRafId = null;
+        // Celebratory whistle & cheerful steam puffs at Grand Terminus!
+        SFX.whistle();
+        spawnMapPuff(pose, 8 * scale);
+        setTimeout(() => {
+          if (mapViewOpen && overlay.isConnected) spawnMapPuff(pose, 7 * scale);
+        }, 260);
+      }
+    }
+
+    mapLocoRafId = requestAnimationFrame(tick);
+  }
+
+  function showMapView({ autoRunFinale = false } = {}) {
+    mapViewOpen = true;
+    if (mapViewEl) mapViewEl.classList.remove("hidden");
+    if (puzzleWorkspaceEl) puzzleWorkspaceEl.classList.add("hidden");
+    if (mapNavBtnEl) {
+      mapNavBtnEl.classList.add("active");
+      mapNavBtnEl.setAttribute("aria-pressed", "true");
+    }
+    pauseTimer();
+    renderRailwayMapView({ autoRunFinale });
+  }
+
+  function hideMapView() {
+    mapViewOpen = false;
+    cancelMapLocoAnim();
+    if (mapViewEl) mapViewEl.classList.add("hidden");
+    if (puzzleWorkspaceEl) puzzleWorkspaceEl.classList.remove("hidden");
+    if (mapNavBtnEl) {
+      mapNavBtnEl.classList.remove("active");
+      mapNavBtnEl.setAttribute("aria-pressed", "false");
+    }
+    fitBoardToViewport();
+  }
+
+  async function openMapTile(tileIndex) {
+    const map = ensureRailwayMap();
+    if (!map) return;
+    const tile = map.tiles[tileIndex];
+    if (!tile) return;
+
+    hideMapView();
+    const targetLevel = tile.solved && tile.solvedLevel ? tile.solvedLevel : map.currentLevel;
+    setFeedback(`Loading Tile ${tile.index + 1}/20 (${tile.name}) · ${targetLevel}/10 Scenic…`);
+    await new Promise((resolve) => setTimeout(resolve, 12));
+
+    try {
+      const data = window.TraxEngine.generatePuzzle({
+        seed: tile.seed,
+        size: map.tileSize,
+        level: targetLevel,
+        scenic: true,
+        fixedStart: { coord: tile.entryCoord, edge: tile.entryEdge },
+        fixedEnd: { coord: tile.exitCoord, edge: tile.exitEdge },
+      });
+      state = buildInitialState(data);
+      state.mapTileIndex = tile.index;
+      setActiveSizeButton(data.size);
+      setActiveLevelControl(data.level);
+      setScenicMode(true, { reload: false });
+      renderAll();
+      updateMapPlayBar();
+      syncLocomotive({ reset: true });
+      resetTimerForPuzzle();
+      setFeedback(
+        `Tile ${tile.index + 1}/20 (${tile.name}): connect S to E to link this stretch of your 5×4 map!`
+      );
+    } catch (err) {
+      setFeedback(err?.message || "Could not load map tile.", "error");
+    }
+  }
+
   async function loadPuzzle(
     seed = null,
     level = currentLevel,
     size = currentSize,
     { isBackNav = false, scenic = scenicMode } = {}
   ) {
+    hideMapView();
+    exitMapTileMode();
     const prevCode = isBackNav ? null : currentPuzzleCode();
     const isScenic = Boolean(scenic);
     const modeTag = isScenic ? " Scenic" : "";
@@ -2608,7 +3303,7 @@
     if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) {
       return;
     }
-    if (!state) return;
+    if (mapViewOpen || !state) return;
 
     if (ARROW_TO_DIR[e.key]) {
       e.preventDefault();
@@ -2926,7 +3621,90 @@
   if (scenicBtnEl) {
     scenicBtnEl.addEventListener("click", () => {
       scenicBtnEl.blur();
+      hideMapView();
+      exitMapTileMode();
       setScenicMode(!scenicMode, { reload: true });
+    });
+  }
+
+  if (mapNavBtnEl) {
+    mapNavBtnEl.addEventListener("click", () => {
+      mapNavBtnEl.blur();
+      if (mapViewOpen) {
+        hideMapView();
+      } else {
+        const map = ensureRailwayMap();
+        const allDone = Boolean(map && map.tiles.every((t) => t.solved && t.solution));
+        showMapView({ autoRunFinale: allDone });
+      }
+    });
+  }
+
+  if (mapCloseBtnEl) {
+    mapCloseBtnEl.addEventListener("click", () => {
+      hideMapView();
+      if (state && state.mapTileIndex !== null) {
+        exitMapTileMode();
+        loadPuzzle();
+      }
+    });
+  }
+
+  mapSizeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      mapSetupSize = Number(btn.dataset.mapSize) === 8 ? 8 : 6;
+      mapSizeButtons.forEach((b) => b.classList.toggle("active", Number(b.dataset.mapSize) === mapSetupSize));
+    });
+  });
+
+  if (mapMaxLevelEl) {
+    mapMaxLevelEl.addEventListener("change", () => {
+      mapSetupMaxLevel = Math.max(2, Math.min(10, Number(mapMaxLevelEl.value) || 7));
+      mapMaxLevelEl.blur();
+    });
+  }
+
+  function startFreshRailwayMap() {
+    if (railwayMap && railwayMap.unlockedIndex > 0 && railwayMap.unlockedIndex < railwayMap.tiles.length) {
+      const ok = window.confirm(
+        `Start a brand new 5×4 map (${mapSetupSize}×${mapSetupSize}, max ${mapSetupMaxLevel}/10)? Your current map progress (${railwayMap.unlockedIndex}/20) will be replaced.`
+      );
+      if (!ok) return;
+    }
+    createNewRailwayMap({ tileSize: mapSetupSize, maxLevel: mapSetupMaxLevel });
+    exitMapTileMode();
+    renderRailwayMapView();
+  }
+
+  if (newMapBtnEl) {
+    newMapBtnEl.addEventListener("click", startFreshRailwayMap);
+  }
+  if (mapFinaleNewBtnEl) {
+    mapFinaleNewBtnEl.addEventListener("click", startFreshRailwayMap);
+  }
+  if (mapReplayBtnEl) {
+    mapReplayBtnEl.addEventListener("click", runMapFinaleTrain);
+  }
+
+  if (backToMapBtnEl) {
+    backToMapBtnEl.addEventListener("click", () => {
+      const allDone = Boolean(railwayMap && railwayMap.unlockedIndex >= railwayMap.tiles.length);
+      showMapView({ autoRunFinale: allDone && state && state.status === "won" });
+    });
+  }
+
+  if (mapHintBtnEl) {
+    mapHintBtnEl.addEventListener("click", applyMapSceneryHint);
+  }
+
+  if (mapNextBtnEl) {
+    mapNextBtnEl.addEventListener("click", () => {
+      if (!railwayMap) return;
+      if (railwayMap.unlockedIndex >= railwayMap.tiles.length) {
+        showMapView({ autoRunFinale: true });
+      } else {
+        openMapTile(railwayMap.unlockedIndex);
+      }
     });
   }
 
@@ -2953,6 +3731,8 @@
     if (action === "new") loadPuzzle();
     if (action === "restart") restartPuzzle();
     if (action === "reveal") revealSolution();
+    if (action === "hint") applyMapSceneryHint();
+    if (action === "map") showMapView({ autoRunFinale: false });
   });
 
   seedFormEl.addEventListener("submit", (e) => {
@@ -3060,6 +3840,41 @@
     });
   }
 
+  function openDemoCompletedMap() {
+    if (!useLocalEngine() || typeof window.TraxEngine.generateRailwayMap !== "function") return false;
+    const raw = window.TraxEngine.generateRailwayMap({ seed: 42, cols: 5, rows: 4, tileSize: 6, maxLevel: 6 });
+    const demoTiles = raw.tiles.map((t, i) => {
+      const p = window.TraxEngine.generatePuzzle({
+        seed: t.seed,
+        size: raw.tileSize,
+        level: i % 3 === 0 ? 3 : 5,
+        scenic: true,
+        fixedStart: { coord: t.entryCoord, edge: t.entryEdge },
+        fixedEnd: { coord: t.exitCoord, edge: t.exitEdge },
+      });
+      return {
+        ...t,
+        solved: true,
+        cleanSolve: i % 2 === 0,
+        solvedLevel: p.level,
+        solution: p.solution,
+        obstacles: p.obstacles,
+        obstacleKinds: p.obstacle_kinds,
+        waterKind: p.water_kind || null,
+      };
+    });
+    railwayMap = {
+      ...raw,
+      currentLevel: raw.maxLevel,
+      unlockedIndex: demoTiles.length,
+      tiles: demoTiles,
+    };
+    mapSetupSize = raw.tileSize;
+    mapSetupMaxLevel = raw.maxLevel;
+    showMapView({ autoRunFinale: true });
+    return true;
+  }
+
   // Boot: restore puzzle from URL hash (#8-L5-42 or #10S-L5-42) if provided, else generate fresh
   applyDeviceLabels();
   setActivePlayMode(playMode, { restart: false });
@@ -3068,17 +3883,21 @@
   renderTimerButton();
   renderHistory();
   updateNavButtons();
-  const initialFromHash = parsePuzzleCode(window.location.hash);
-  if (initialFromHash) {
-    setActiveSizeButton(initialFromHash.size);
-    setActiveLevelControl(initialFromHash.level);
-    setScenicMode(initialFromHash.scenic, { reload: false });
-    loadPuzzle(initialFromHash.seed, initialFromHash.level, initialFromHash.size, {
-      isBackNav: true,
-      scenic: initialFromHash.scenic,
-    });
+  if (window.location.hash.toLowerCase() === "#demo-finale" && openDemoCompletedMap()) {
+    // Live preview of a completed 5x4 map without overwriting saved localStorage progress
   } else {
-    setActiveLevelControl(currentLevel);
-    loadPuzzle();
+    const initialFromHash = parsePuzzleCode(window.location.hash);
+    if (initialFromHash) {
+      setActiveSizeButton(initialFromHash.size);
+      setActiveLevelControl(initialFromHash.level);
+      setScenicMode(initialFromHash.scenic, { reload: false });
+      loadPuzzle(initialFromHash.seed, initialFromHash.level, initialFromHash.size, {
+        isBackNav: true,
+        scenic: initialFromHash.scenic,
+      });
+    } else {
+      setActiveLevelControl(currentLevel);
+      loadPuzzle();
+    }
   }
 })();

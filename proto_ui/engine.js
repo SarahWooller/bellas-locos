@@ -385,6 +385,71 @@
     return null;
   }
 
+  function generateFixedEndpointPath(rng, size, adj, startIdx, endIdx, loLen, hiLen, maxAttempts) {
+    const total = size * size;
+    const stepLimit = size <= 6 ? 450 : 950;
+    const targetParity = manhattan(startIdx, endIdx, size) & 1;
+
+    // Pick feasible lengths matching grid parity
+    let effLo = loLen;
+    if (((effLo - 1) & 1) !== targetParity) effLo++;
+    let effHi = hiLen;
+    if (((effHi - 1) & 1) !== targetParity) effHi--;
+    if (effLo > effHi) return null;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const path = [startIdx];
+      const visited = new Uint8Array(total);
+      visited[startIdx] = 1;
+      let steps = 0;
+
+      function dfs(curr) {
+        steps++;
+        if (steps > stepLimit) return null;
+
+        if (curr === endIdx) {
+          return path.length >= effLo && path.length <= effHi ? path.slice() : null;
+        }
+        if (path.length >= effHi) return null;
+
+        const remMax = effHi - path.length;
+        const cands = [];
+        for (const nxt of adj[curr]) {
+          if (visited[nxt]) continue;
+          if (nxt === endIdx && path.length + 1 < effLo) continue;
+          const distToEnd = manhattan(nxt, endIdx, size);
+          if (distToEnd > remMax - 1) continue;
+          cands.push(nxt);
+        }
+        if (cands.length === 0) return null;
+        rng.shuffle(cands);
+        // Slightly prefer entering endIdx once we're comfortably inside [effLo, effHi]
+        if (path.length + 1 >= effLo && rng.random() < 0.35) {
+          const ei = cands.indexOf(endIdx);
+          if (ei > 0) {
+            cands.splice(ei, 1);
+            cands.unshift(endIdx);
+          }
+        }
+
+        for (const nxt of cands) {
+          visited[nxt] = 1;
+          path.push(nxt);
+          const res = dfs(nxt);
+          if (res !== null) return res;
+          path.pop();
+          visited[nxt] = 0;
+          if (steps > stepLimit) return null;
+        }
+        return null;
+      }
+
+      const found = dfs(startIdx);
+      if (found !== null) return found;
+    }
+    return null;
+  }
+
   // ---- Human-Logic Deductive Solver & Constraint-Propagating Counter ----
   const UNK = 0;
   const YES = 1;
@@ -1182,11 +1247,14 @@
     size = DEFAULT_SIZE,
     level = 5,
     scenic = false,
+    fixedStart = null,
+    fixedEnd = null,
     maxPathTries = 900,
   } = {}) {
     const sz = SUPPORTED_SIZES.includes(Number(size)) ? Number(size) : DEFAULT_SIZE;
     const lvl = Math.max(1, Math.min(10, Math.round(Number(level) || 5)));
     const isScenic = Boolean(scenic);
+    const hasFixed = Boolean(fixedStart && fixedEnd);
     const actualSeed =
       seed !== null && seed !== undefined && seed !== ""
         ? (parseInt(seed, 10) || 1)
@@ -1196,32 +1264,46 @@
     const adj = buildNeighbors(sz);
     const topo = buildEdgeTopology(sz);
     const cfg = levelConstraints(lvl, sz, isScenic);
-    const tries = sz >= 10 ? Math.min(maxPathTries, 220) : maxPathTries;
+    const tries = sz >= 10 ? Math.min(maxPathTries, 220) : hasFixed ? Math.min(maxPathTries, 450) : maxPathTries;
     const tStart = Date.now();
+
+    const fixedStartIdx = hasFixed ? cellIdx(fixedStart.coord[0], fixedStart.coord[1], sz) : -1;
+    const fixedEndIdx = hasFixed ? cellIdx(fixedEnd.coord[0], fixedEnd.coord[1], sz) : -1;
 
     let bestFallback = null;
     let bestDist = 99;
     const landKinds = ["mountain", "trees", "cottage"];
 
     for (let t = 0; t < tries; t++) {
-      // Soft time guard on 10x10 once a close unique puzzle is already found
-      if (sz >= 10 && bestFallback !== null) {
+      // Soft time guard once a close unique puzzle is already found
+      if ((sz >= 10 || (hasFixed && sz >= 8)) && bestFallback !== null) {
         const elapsed = Date.now() - tStart;
         if ((bestDist <= 1 && elapsed > 220) || elapsed > 450) {
           return bestFallback;
         }
       }
 
-      const gen = generateRandomPath(
-        rng,
-        sz,
-        adj,
-        cfg.loLen,
-        cfg.hiLen,
-        cfg.minEpDist,
-        cfg.allowCorners,
-        24
-      );
+      const relaxed = hasFixed && t >= Math.floor(tries * 0.45);
+      let gen;
+      if (hasFixed) {
+        const loLen = relaxed ? Math.max(10, cfg.loLen - 4) : cfg.loLen;
+        const hiLen = relaxed ? Math.min(sz * sz - 4, cfg.hiLen + 4) : cfg.hiLen;
+        const foundPath = generateFixedEndpointPath(rng, sz, adj, fixedStartIdx, fixedEndIdx, loLen, hiLen, 18);
+        gen = foundPath
+          ? { path: foundPath, startEdge: fixedStart.edge, endEdge: fixedEnd.edge }
+          : null;
+      } else {
+        gen = generateRandomPath(
+          rng,
+          sz,
+          adj,
+          cfg.loLen,
+          cfg.hiLen,
+          cfg.minEpDist,
+          cfg.allowCorners,
+          24
+        );
+      }
       if (!gen) continue;
 
       const { path, startEdge, endEdge } = gen;
@@ -1242,7 +1324,7 @@
         if (rowCounts[i] === 0 || rowCounts[i] === sz) rawZeroFull++;
         if (colCounts[i] === 0 || colCounts[i] === sz) rawZeroFull++;
       }
-      if (rawZeroFull < cfg.minRawZeroFull || rawZeroFull > cfg.maxRawZeroFull) continue;
+      if (!relaxed && (rawZeroFull < cfg.minRawZeroFull || rawZeroFull > cfg.maxRawZeroFull)) continue;
 
       const initialObs = isScenic
         ? pickScenicObstacles(rng, sz, adj, pathSet, lvl)
@@ -1253,8 +1335,10 @@
       const waterKind = initialObs.waterKind;
 
       const [giveaways, extremes] = countProfile(rowCounts, colCounts, sz, obstacles);
-      if (giveaways < cfg.minGiveaways || giveaways > cfg.maxGiveaways) continue;
-      if (extremes > cfg.maxExtremes) continue;
+      if (!relaxed) {
+        if (giveaways < cfg.minGiveaways || giveaways > cfg.maxGiveaways) continue;
+        if (extremes > cfg.maxExtremes) continue;
+      }
 
       const clueList = [start, end];
       const clueSet = new Set(clueList);
@@ -1393,7 +1477,7 @@
 
       if (!uniqueFound) continue;
 
-      const evalMaxTier = bestFallback === null && sz >= 10 ? 3 : cfg.maxTier;
+      const evalMaxTier = bestFallback === null && (sz >= 10 || relaxed) ? 3 : cfg.maxTier;
       const { level: rated, stats, provedUnique } = ratePuzzleDifficulty(
         sz,
         topo,
@@ -1467,8 +1551,209 @@
     return a > b ? a - b : b - a;
   }
 
+  // ---- 5x4 Linked Railway Map Route Generator ----
+  const STATION_NAMES = [
+    "Willow Creek",
+    "Bramble Ridge",
+    "Oakhollow",
+    "Cloverbend",
+    "Briarwood",
+    "Sunlit Glen",
+    "Thistleford",
+    "Pebblebrook",
+    "Pinecrest",
+    "Honeyvale",
+    "Copperhill",
+    "Fernbank",
+    "Foxglove",
+    "Larkspur",
+    "Stonebridge",
+    "Hazelwood",
+    "Buttercup",
+    "Starlight Pass",
+  ];
+
+  function edgePosToCoord(edge, pos, size) {
+    if (edge === "N") return [0, pos];
+    if (edge === "S") return [size - 1, pos];
+    if (edge === "W") return [pos, 0];
+    return [pos, size - 1];
+  }
+
+  function mapDirBetween(a, b) {
+    const dr = b[0] - a[0];
+    const dc = b[1] - a[1];
+    if (dr === -1 && dc === 0) return ["N", "S"];
+    if (dr === 1 && dc === 0) return ["S", "N"];
+    if (dr === 0 && dc === -1) return ["W", "E"];
+    return ["E", "W"];
+  }
+
+  function outerEdgesOfMapTile(r, c, rows, cols) {
+    const out = [];
+    if (r === 0) out.push("N");
+    if (r === rows - 1) out.push("S");
+    if (c === 0) out.push("W");
+    if (c === cols - 1) out.push("E");
+    return out;
+  }
+
+  function generateHamiltonianMapRoute(rng, rows, cols) {
+    const total = rows * cols;
+    const isOuter = (r, c) => r === 0 || r === rows - 1 || c === 0 || c === cols - 1;
+    const outerTiles = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (isOuter(r, c)) outerTiles.push([r, c]);
+      }
+    }
+
+    for (let attempt = 0; attempt < 80; attempt++) {
+      const [sr, sc] = rng.choice(outerTiles);
+      const vis = Array.from({ length: rows }, () => new Uint8Array(cols));
+      vis[sr][sc] = 1;
+      const route = [[sr, sc]];
+      let steps = 0;
+
+      function deg(r, c) {
+        let d = 0;
+        for (const [dr, dc] of DIRS) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !vis[nr][nc]) d++;
+        }
+        return d;
+      }
+
+      function dfs(r, c) {
+        steps++;
+        if (steps > 4000) return false;
+        if (route.length === total) {
+          return isOuter(r, c);
+        }
+
+        const cands = [];
+        for (const [dr, dc] of DIRS) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr < 0 || nr >= rows || nc < 0 || nc >= cols || vis[nr][nc]) continue;
+          cands.push([nr, nc, deg(nr, nc), rng.random()]);
+        }
+        if (cands.length === 0) return false;
+
+        // Warnsdorff heuristic with randomized tie-breaking for lively, varied routes
+        cands.sort((a, b) => (a[2] !== b[2] ? a[2] - b[2] : a[3] - b[3]));
+        for (const [nr, nc] of cands) {
+          vis[nr][nc] = 1;
+          route.push([nr, nc]);
+          if (dfs(nr, nc)) return true;
+          route.pop();
+          vis[nr][nc] = 0;
+          if (steps > 4000) return false;
+        }
+        return false;
+      }
+
+      if (dfs(sr, sc)) return route;
+    }
+
+    // Deterministic boustrophedon fallback (always valid on 4x5)
+    const fallback = [];
+    for (let r = 0; r < rows; r++) {
+      for (let i = 0; i < cols; i++) {
+        fallback.push([r, r % 2 === 0 ? i : cols - 1 - i]);
+      }
+    }
+    return fallback;
+  }
+
+  function generateRailwayMap({
+    seed = null,
+    cols = 5,
+    rows = 4,
+    tileSize = 6,
+    maxLevel = 7,
+  } = {}) {
+    const sz = tileSize === 8 ? 8 : 6;
+    const capLvl = Math.max(1, Math.min(10, Math.round(Number(maxLevel) || 7)));
+    const actualSeed =
+      seed !== null && seed !== undefined && seed !== ""
+        ? (parseInt(seed, 10) || 1)
+        : Math.floor(Math.random() * 9999) + 1;
+
+    const rng = makeRng(actualSeed * 7919 + sz * 131 + capLvl * 17);
+    const route = generateHamiltonianMapRoute(rng, rows, cols);
+    const names = STATION_NAMES.slice();
+    rng.shuffle(names);
+
+    const posChoices = [];
+    for (let p = 1; p <= sz - 2; p++) posChoices.push(p);
+
+    const tiles = [];
+    // First tile enters from an outer edge of the 5x4 map (not facing tile 1)
+    const firstOut = outerEdgesOfMapTile(route[0][0], route[0][1], rows, cols);
+    let entryEdge = rng.choice(firstOut);
+    let entryPos = rng.choice(posChoices);
+
+    for (let i = 0; i < route.length; i++) {
+      const [mr, mc] = route[i];
+      let exitEdge;
+      let exitPos;
+      let nextEntryEdge = null;
+
+      if (i < route.length - 1) {
+        const [dir, opp] = mapDirBetween(route[i], route[i + 1]);
+        exitEdge = dir;
+        nextEntryEdge = opp;
+        // Prefer crossing positions not identical to entryPos when going straight, for interesting routes
+        const preferred = posChoices.filter((p) => p !== entryPos);
+        exitPos = rng.choice(preferred.length > 0 && rng.random() < 0.7 ? preferred : posChoices);
+      } else {
+        const lastOut = outerEdgesOfMapTile(mr, mc, rows, cols).filter((e) => e !== entryEdge);
+        exitEdge = rng.choice(lastOut.length > 0 ? lastOut : outerEdgesOfMapTile(mr, mc, rows, cols));
+        exitPos = rng.choice(posChoices);
+      }
+
+      const name =
+        i === 0
+          ? "Meadowbrook Start"
+          : i === route.length - 1
+            ? "Grand Terminus"
+            : names[(i - 1) % names.length];
+
+      tiles.push({
+        index: i,
+        mr,
+        mc,
+        name,
+        seed: ((actualSeed * 97 + (i + 1) * 389) % 899999) + 1000,
+        entryEdge,
+        entryPos,
+        entryCoord: edgePosToCoord(entryEdge, entryPos, sz),
+        exitEdge,
+        exitPos,
+        exitCoord: edgePosToCoord(exitEdge, exitPos, sz),
+      });
+
+      entryEdge = nextEntryEdge;
+      entryPos = exitPos;
+    }
+
+    return {
+      code: `M${sz}-${capLvl}-${actualSeed}`,
+      seed: actualSeed,
+      cols,
+      rows,
+      tileSize: sz,
+      maxLevel: capLvl,
+      startLevel: Math.max(1, capLvl - 3),
+      tiles,
+    };
+  }
+
   const api = {
     generatePuzzle,
+    generateRailwayMap,
     countSolutions,
     buildEdgeTopology,
     DIFFICULTY_LABELS,

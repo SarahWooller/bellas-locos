@@ -241,6 +241,46 @@ body {
   background: linear-gradient(145deg, #207348 0%, #165a3a 100%);
 }
 
+.map-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1.5px solid #d4b072;
+  background: #fbf3df;
+  color: #7c4d12;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.map-nav-btn:hover {
+  background: #f3e4c0;
+  border-color: var(--brass);
+}
+
+.map-nav-btn svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.map-nav-btn.active {
+  background: linear-gradient(145deg, #c8832c 0%, #a56418 100%);
+  border-color: #8a5210;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(138, 82, 16, 0.28);
+}
+
+.map-nav-btn.active:hover {
+  background: linear-gradient(145deg, #b57322 0%, #925713 100%);
+}
+
 .hud {
   display: flex;
   align-items: center;
@@ -584,6 +624,357 @@ body {
 }
 
 /* ---- Main Workspace ---- */
+.workspace.hidden,
+.map-view.hidden,
+.map-play-bar.hidden,
+.map-finale-banner.hidden,
+.action-btn.hidden {
+  display: none;
+}
+
+/* ---- 5 x 4 Linked Railway Map View ---- */
+.map-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.map-header-card {
+  width: 100%;
+  background: rgba(255, 253, 247, 0.94);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 6px 18px rgba(72, 52, 26, 0.07);
+}
+
+.map-header-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.map-title-block h2 {
+  margin: 0;
+  font-family: Georgia, "Palatino Linotype", serif;
+  font-size: 1.18rem;
+  color: #2b2118;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.map-grid-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.74rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e7f4ea;
+  color: #19643d;
+  border: 1px solid #9bd1ad;
+}
+
+.map-status-line {
+  margin: 3px 0 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.map-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.map-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #f5ebd6;
+  border: 1px solid #d9c49d;
+  color: #4a351e;
+}
+
+.map-pill-level {
+  background: #e7f5ee;
+  border-color: #93d0b2;
+  color: #135c44;
+}
+
+.map-setup-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed #e2d3b8;
+}
+
+.map-setup-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-setup-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.map-size-selector {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  background: #f2eadb;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid #dcd0ba;
+}
+
+.map-size-btn {
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.map-size-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.map-level-select {
+  padding: 5px 8px;
+  font-size: 0.8rem;
+}
+
+.map-finale-banner {
+  width: 100%;
+  padding: 12px 15px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #dff5eb 0%, #fef4d5 100%);
+  border: 1.5px solid #76c49d;
+  color: #16543d;
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  box-shadow: 0 6px 18px rgba(24, 96, 68, 0.14);
+}
+
+.map-finale-actions {
+  display: inline-flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.map-frame {
+  position: relative;
+  width: 100%;
+  max-width: 780px;
+  background: linear-gradient(155deg, #f3ead3 0%, #e4d5b1 100%);
+  padding: 16px;
+  border-radius: 22px;
+  border: 3px solid var(--wood-light);
+  box-shadow:
+    0 14px 32px rgba(66, 48, 22, 0.2),
+    inset 0 0 0 2px rgba(255, 251, 240, 0.88);
+}
+
+.railway-map-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0;
+  width: 100%;
+  border: 2.5px solid #6e5232;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: #efe5cc;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+.map-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+  display: block;
+  transition: background-color 0.28s ease, backdrop-filter 0.28s ease, filter 0.14s ease;
+}
+
+.map-tile.locked {
+  background: rgba(246, 238, 218, 0.72);
+  backdrop-filter: blur(2.5px) saturate(0.55);
+  -webkit-backdrop-filter: blur(2.5px) saturate(0.55);
+  box-shadow: inset 0 0 0 0.5px rgba(138, 108, 64, 0.34);
+  cursor: not-allowed;
+}
+
+.map-tile.unlocked {
+  background: rgba(252, 246, 226, 0.42);
+  backdrop-filter: blur(1px) saturate(0.82);
+  -webkit-backdrop-filter: blur(1px) saturate(0.82);
+  box-shadow: inset 0 0 0 2.5px #c87a24, inset 0 0 18px rgba(255, 248, 220, 0.5);
+  z-index: 2;
+}
+
+.map-tile.unlocked:hover {
+  background: rgba(252, 246, 226, 0.24);
+}
+
+.map-tile.solved {
+  background: transparent;
+  box-shadow: none;
+}
+
+.map-tile.solved:hover {
+  background: rgba(255, 250, 234, 0.16);
+}
+
+.map-tile svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.map-tile-star {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: 0.72rem;
+  line-height: 1;
+  color: #d97706;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.map-tile-cta {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.map-tile-pin {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #1d7058;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(18, 72, 54, 0.3);
+  animation: mapPinPulse 1.9s ease-in-out infinite;
+}
+
+.map-tile-name {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #3b2d1b;
+  background: rgba(255, 253, 245, 0.86);
+  padding: 1px 5px;
+  border-radius: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes mapPinPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+
+.map-loco-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 8;
+  overflow: visible;
+}
+
+.map-footnote {
+  margin: 0;
+  max-width: 720px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #4b5d37;
+}
+
+/* Active Map Tile Bar (shown above the puzzle board while playing a Map tile) */
+.map-play-bar {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fbf3df 0%, #eff7e3 100%);
+  border: 1.5px solid #d0b27c;
+  box-shadow: 0 3px 10px rgba(72, 52, 26, 0.07);
+}
+
+.map-tile-info {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #3b2a17;
+  flex: 1;
+  min-width: 130px;
+}
+
+.map-play-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-hint {
+  background: linear-gradient(145deg, #2b8657 0%, #1d6b47 100%);
+  border-color: #165638;
+  color: #ffffff;
+}
+
+.btn-hint:hover {
+  background: linear-gradient(145deg, #227349 0%, #175a3a 100%);
+}
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 290px;
@@ -1465,13 +1856,25 @@ body {
   }
 
   .scenic-btn {
-    padding: 4px 6px;
-    font-size: 0.7rem;
-    gap: 3px;
+    padding: 4px 5px;
+    font-size: 0.69rem;
+    gap: 2px;
     border-radius: 8px;
   }
 
   .scenic-btn svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .map-nav-btn {
+    padding: 4px 5px;
+    font-size: 0.69rem;
+    gap: 2px;
+    border-radius: 8px;
+  }
+
+  .map-nav-btn svg {
     width: 12px;
     height: 12px;
   }
@@ -1482,9 +1885,9 @@ body {
   }
 
   .level-select {
-    font-size: 0.72rem;
-    padding: 4px 4px;
-    max-width: 108px;
+    font-size: 0.7rem;
+    padding: 4px 3px;
+    max-width: 96px;
   }
 
   .hud {
@@ -1669,5 +2072,49 @@ body {
 
   .victory-stage {
     height: 76px;
+  }
+
+  .map-header-card {
+    padding: 9px 10px;
+    gap: 7px;
+  }
+
+  .map-title-block h2 {
+    font-size: 1rem;
+  }
+
+  .map-status-line {
+    font-size: 0.76rem;
+  }
+
+  .map-frame {
+    padding: 7px;
+    border-radius: 14px;
+    border-width: 2px;
+  }
+
+  .map-tile-star {
+    font-size: 0.58rem;
+    top: 1px;
+    right: 2px;
+  }
+
+  .map-tile-pin {
+    font-size: 0.6rem;
+    padding: 2px 5px;
+  }
+
+  .map-tile-name {
+    display: none;
+  }
+
+  .map-play-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .map-tile-info {
+    font-size: 0.74rem;
+    min-width: 100px;
   }
 }
