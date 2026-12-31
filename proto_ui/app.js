@@ -3301,13 +3301,20 @@
       if (countryRevealed) {
         mapRevealedStampEl.textContent = "";
         const headline = document.createElement("span");
+        const nameStrong = document.createElement("strong");
+        nameStrong.textContent = country.answer;
+        headline.appendChild(nameStrong);
         if (map.guessed && map.guessedAtTiles !== null) {
           const tileWord = map.guessedAtTiles === 1 ? "tile" : "tiles";
-          headline.textContent = allSolved
-            ? `🎉 ${country.answer}! Guessed after ${map.guessedAtTiles} ${tileWord}.`
-            : `🎉 ${country.answer}! Guessed after ${map.guessedAtTiles} ${tileWord} — finish the remaining tiles to unlock the next map.`;
+          headline.appendChild(
+            document.createTextNode(
+              allSolved
+                ? ` — guessed after ${map.guessedAtTiles} ${tileWord}.`
+                : ` — guessed after ${map.guessedAtTiles} ${tileWord}. Finish the remaining tiles to unlock the next map.`
+            )
+          );
         } else {
-          headline.textContent = `🎉 Destination unveiled: ${country.answer}!`;
+          headline.appendChild(document.createTextNode(" — destination unveiled."));
         }
         const factEl = document.createElement("span");
         factEl.className = "map-revealed-fact";

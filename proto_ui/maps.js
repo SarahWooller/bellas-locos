@@ -17,7 +17,7 @@
       defaultSeed: 3151,
       artKey: "country-taiwan",
       artFile: "art/country-taiwan.webp",
-      fact: "Famous for its scenic mountain forestry railways and dramatic Pacific cliffs.",
+      fact: "The Alishan mountain railway was built during Japanese colonial rule to log ancient cypress forests; today it runs as a heritage line alongside Taiwan's modern public rail and high-speed network.",
       tileNames: [
         ["Jinshan", "Shifen", "Gongliao"],
         ["Beipu", "Nanzhuang", "Jiaoxi"],
@@ -37,7 +37,7 @@
       defaultSeed: 6322,
       artKey: "country-cuba",
       artFile: "art/country-cuba.webp",
-      fact: "Home to the historic Hershey Electric Railway and some of the oldest rail lines in the Americas.",
+      fact: "One of the earliest railways in the Americas opened in 1837 under Spanish colonial rule to haul sugar, built with enslaved and indentured labour; today rail services—including the historic Hershey line, halted since 2017—are severely disrupted by fuel and parts shortages, with buses and shared cars carrying most travellers.",
       tileNames: [
         ["Viñales", "Soroa", "Cárdenas", "Remedios", "Morón", "Gibara"],
         ["Guane", "Jagüey", "Cumanayagua", "Sancti Spíritus", "Florida", "Holguín"],
@@ -55,7 +55,7 @@
       defaultSeed: 4533,
       artKey: "country-kenya",
       artFile: "art/country-kenya.webp",
-      fact: "Where the historic railway climbed from the Indian Ocean coast up into the Great Rift Valley.",
+      fact: "The Uganda Railway was built by British colonial authorities (1896–1901) using tens of thousands of indentured Indian labourers, many of whom died during construction; today a modern line links Mombasa and Nairobi while buses and matatus carry most regional travel.",
       tileNames: [
         ["Lokichogio", "Loiyangalani", "Moyale", "Mandera"],
         ["Lodwar", "Maralal", "Marsabit", "Wajir"],
@@ -75,7 +75,7 @@
       defaultSeed: 4644,
       artKey: "country-britain",
       artFile: "art/country-britain.webp",
-      fact: "Birthplace of the steam locomotive and home to hundreds of winding countryside branch lines.",
+      fact: "Industrial-era steam railways developed here alongside coal mining and British imperial trade; today an extensive public rail network connects towns and cities across the island.",
       tileNames: [
         ["Ullapool", "Dornoch", "Wick", "Kirkwall"],
         ["Mallaig", "Aviemore", "Braemar", "Stonehaven"],
@@ -96,7 +96,7 @@
       defaultSeed: 4655,
       artKey: "country-new-zealand",
       artFile: "art/country-new-zealand.webp",
-      fact: "Celebrated for the TranzAlpine express climbing across the snow-capped Southern Alps.",
+      fact: "Early railways were built during British settlement to haul timber, coal, and farm produce; today they carry mostly freight and a few scenic passenger services, with cars and buses used for most everyday travel.",
       tileNames: [
         ["Kaitaia", "Kerikeri", "Russell", "Whangarei"],
         ["Raglan", "Te Aroha", "Opotiki", "Ruatoria"],
@@ -117,7 +117,7 @@
       defaultSeed: 5406,
       artKey: "country-morocco",
       artFile: "art/country-morocco.webp",
-      fact: "Home to Africa's first high-speed railway and historic lines skirting the Atlas Mountains and Atlantic coast.",
+      fact: "Early railways were built under French and Spanish protectorates to move phosphates and troops; since independence Morocco has expanded public passenger rail, including Africa's first high-speed line.",
       tileNames: [
         ["Asilah", "Chefchaouen", "Al Hoceima", "Nador", "Berkane"],
         ["El Jadida", "Moulay Idriss", "Taza", "Guercif", "Oujda"],
@@ -136,7 +136,7 @@
       defaultSeed: 4607,
       artKey: "country-norway",
       artFile: "art/country-norway.webp",
-      fact: "Celebrated for the Flåm and Rauma railways plunging past thundering waterfalls into steep glacial fjords.",
+      fact: "Mountain lines such as the Flåm and Rauma railways were built to connect remote fjord communities and hydro-industrial valleys; today electric trains link major southern cities while ferries and roads serve the far north.",
       tileNames: [
         ["Andenes", "Alta", "Honningsvåg", "Vardø"],
         ["Svolvær", "Narvik", "Karasjok", "Kirkenes"],
@@ -157,7 +157,7 @@
       defaultSeed: 3508,
       artKey: "country-sri-lanka",
       artFile: "art/country-sri-lanka.webp",
-      fact: "Celebrated for the emerald hill-country train winding past misty tea plantations and over the Nine Arch Bridge.",
+      fact: "The hill-country railway was built under British colonial rule to haul plantation coffee and tea to Colombo port; today it is a heavily used, affordable public rail network alongside buses.",
       tileNames: [
         ["Mannar", "Kilinochchi", "Mullaitivu"],
         ["Puttalam", "Mihintale", "Trincomalee"],
@@ -177,7 +177,7 @@
       defaultSeed: 4509,
       artKey: "country-peru",
       artFile: "art/country-peru.webp",
-      fact: "Home to some of the highest railway passes on Earth, climbing through Andean valleys toward Machu Picchu.",
+      fact: "High-altitude railways were built in the late 1800s—often by Chinese and Andean labourers in harsh conditions—to haul silver, copper, and wool; today they carry mostly mining freight and tourists, while buses are the main public transport.",
       tileNames: [
         ["Máncora", "Jaén", "Moyobamba", "Yurimaguas"],
         ["Cajamarca", "Chachapoyas", "Tarapoto", "Contamana"],
@@ -197,7 +197,7 @@
       defaultSeed: 4510,
       artKey: "country-jordan",
       artFile: "art/country-jordan.webp",
-      fact: "Where the historic Hejaz Railway steamed across the rose-red desert sands and sandstone canyons of Wadi Rum.",
+      fact: "Built by the Ottoman Empire (1900–1908) for pilgrims and troops and damaged during the First World War; today only short freight and heritage stretches remain, while buses and cars are the main transport.",
       tileNames: [
         ["Umm Qais", "Irbid", "Mafraq", "Ruwayshid"],
         ["Ajloun", "Jerash", "Zarqa", "Safawi"],
@@ -217,7 +217,7 @@
       defaultSeed: 3611,
       artKey: "country-madagascar",
       artFile: "art/country-madagascar.webp",
-      fact: "Home to the Fianarantsoa–Côte Est jungle railway winding past rainforest waterfalls to the Indian Ocean.",
+      fact: "The Fianarantsoa–Côte Est line was built under French colonial rule using forced labour to haul agricultural exports; today it remains a vital lifeline for roadless rainforest villages, though frequently disrupted by cyclones and ageing track.",
       tileNames: [
         ["Ambanja", "Vohemar", "Sambava"],
         ["Antsohihy", "Mandritsara", "Maroantsetra"],
@@ -238,7 +238,7 @@
       defaultSeed: 5312,
       artKey: "country-switzerland",
       artFile: "art/country-switzerland.webp",
-      fact: "Renowned for cogwheel mountain trains and the Glacier Express threading spiralling viaducts through the Alps.",
+      fact: "Built to cross steep Alpine passes through long tunnels and cogwheel tracks, Switzerland's dense electric rail network is now the backbone of everyday public transport.",
       tileNames: [
         ["Porrentruy", "Solothurn", "Aarau", "Winterthur", "Appenzell"],
         ["Murten", "Thun", "Altdorf", "Glarus", "Chur"],
@@ -256,7 +256,7 @@
       defaultSeed: 3613,
       artKey: "country-vietnam",
       artFile: "art/country-vietnam.webp",
-      fact: "Home to the Reunification Express hugging the dramatic Hải Vân Pass high above the South China Sea.",
+      fact: "Originally laid under French colonial rule using forced labour and heavily bombed during the Vietnam War; rebuilt after 1975 as the Reunification Express, it is now a busy domestic passenger railway.",
       tileNames: [
         ["Lào Cai", "Hà Giang", "Cao Bằng"],
         ["Sơn La", "Ninh Bình", "Hải Dương"],
@@ -277,7 +277,7 @@
       defaultSeed: 6414,
       artKey: "country-mexico",
       artFile: "art/country-mexico.webp",
-      fact: "Celebrated for El Chepe, crossing dozens of bridges and tunnels through the dramatic Copper Canyon.",
+      fact: "Early railways were built in the late 1800s for mining and agricultural exports; most passenger services ended after 1990s privatisation—leaving buses as main transport—though El Chepe through Copper Canyon and newer regional lines now carry passengers.",
       tileNames: [
         ["Ensenada", "Álamos", "Creel", "Cuatro Ciénegas", "Linares", "Matamoros"],
         ["Loreto", "El Fuerte", "Durango", "Real de Catorce", "Ciudad Valles", "Tampico"],
@@ -296,7 +296,7 @@
       defaultSeed: 6315,
       artKey: "country-georgia",
       artFile: "art/country-georgia.webp",
-      fact: "Home to the narrow-gauge 'Kukushka' mountain railway winding through pine forests of the Lesser Caucasus.",
+      fact: "Early railways were built under Imperial Russian rule; today east–west passenger lines and the recently reopened Borjomi–Bakuriani narrow-gauge line run actively, though northern rail links through Abkhazia remain severed since the 1990s conflict.",
       tileNames: [
         ["Gagra", "Mestia", "Lentekhi", "Oni", "Stepantsminda", "Omalo"],
         ["Poti", "Zugdidi", "Ambrolauri", "Chiatura", "Gori", "Telavi"],
@@ -314,7 +314,7 @@
       defaultSeed: 5416,
       artKey: "country-ethiopia",
       artFile: "art/country-ethiopia.webp",
-      fact: "Celebrated for its highland railway climbing across volcanic rift valleys from the desert corridor to Addis Ababa.",
+      fact: "Built originally in 1917 as the Franco-Ethiopian line and replaced by the modern electrified Addis Ababa–Djibouti railway for trade and passengers; buses carry most domestic travel, and northern regions have faced severe conflict since 2020.",
       tileNames: [
         ["Humera", "Axum", "Adigrat", "Mekelle", "Logiya"],
         ["Metema", "Bahir Dar", "Lalibela", "Dessie", "Asayita"],
@@ -333,7 +333,7 @@
       defaultSeed: 5417,
       artKey: "country-australia",
       artFile: "art/country-australia.webp",
-      fact: "Home to the Indian Pacific and The Ghan, crossing the vast red Outback along the world's longest straight stretch of track.",
+      fact: "Early railways were built by British colonies across Indigenous lands to haul wool, ore, and settlers; today city commuter trains and heavy freight lines dominate, while most long-distance travel is by air or road.",
       tileNames: [
         ["Broome", "Kununurra", "Katherine", "Normanton", "Cooktown"],
         ["Carnarvon", "Newman", "Tennant Creek", "Mount Isa", "Longreach"],
@@ -352,7 +352,7 @@
       defaultSeed: 5418,
       artKey: "country-romania",
       artFile: "art/country-romania.webp",
-      fact: "Home to the Mocănița, one of Europe's last working steam forestry railways chugging deep into the Carpathians.",
+      fact: "The narrow-gauge Mocănița was built in the 1930s to haul timber out of the Carpathians and still runs today, while the national rail network serves towns across the country alongside growing road travel.",
       tileNames: [
         ["Carei", "Baia Mare", "Vișeu de Sus", "Suceava", "Botoșani"],
         ["Oradea", "Turda", "Sighișoara", "Piatra Neamț", "Vaslui"],
@@ -371,7 +371,7 @@
       defaultSeed: 5419,
       artKey: "country-iran",
       artFile: "art/country-iran.webp",
-      fact: "Home to the UNESCO-listed Trans-Iranian Railway, an engineering marvel climbing over the Alborz and Zagros mountains from the Caspian Sea to the Persian Gulf.",
+      fact: "The Trans-Iranian Railway was built in the 1920s–30s over the Alborz and Zagros mountains (and seized by Allied forces in WWII); Iran runs an extensive public rail network, though bridges and lines such as Tehran–Mashhad were disrupted by airstrikes in 2026.",
       tileNames: [
         ["Jolfa", "Ardabil", "Lahijan", "Gorgan", "Bojnurd"],
         ["Sanandaj", "Zanjan", "Damghan", "Sabzevar", "Torbat"],
@@ -390,7 +390,7 @@
       defaultSeed: 4420,
       artKey: "country-ecuador",
       artFile: "art/country-ecuador.webp",
-      fact: "Legendary for the Devil's Nose, a daring series of zig-zag switchbacks carved into sheer Andean cliffs.",
+      fact: "The Devil's Nose switchbacks were carved into the Andes at heavy human cost to Jamaican and Indigenous labourers; Ecuador's national rail network closed in 2020, leaving buses as the main public transport alongside a short reopened heritage stretch.",
       tileNames: [
         ["Esmeraldas", "Otavalo", "Tulcán", "Lago Agrio"],
         ["Bahía", "Latacunga", "Baeza", "Coca"],
@@ -409,7 +409,7 @@
       defaultSeed: 5421,
       artKey: "country-senegal",
       artFile: "art/country-senegal.webp",
-      fact: "Starting point of the historic Dakar–Niger Railway, rolling east from the Atlantic coast across baobab savannas.",
+      fact: "The Dakar–Niger line was built under French colonial rule to export groundnuts and sparked the landmark 1947–48 railway workers' strike; international passenger trains have been dormant for years, while modern commuter rail now serves Dakar.",
       tileNames: [
         ["Saint-Louis", "Richard-Toll", "Dagana", "Podor", "Matam"],
         ["Louga", "Linguère", "Ranérou", "Ourossogui", "Bakel"],
@@ -428,7 +428,7 @@
       defaultSeed: 6422,
       artKey: "country-uzbekistan",
       artFile: "art/country-uzbekistan.webp",
-      fact: "Where desert express trains trace the ancient Silk Road between turquoise-domed oasis cities.",
+      fact: "Early tracks were laid under Imperial Russian conquest to move troops and cotton across Central Asia; today the network has been modernised into Uzbekistan's main intercity passenger railway.",
       tileNames: [
         ["Moynaq", "Kungrad", "Chimbay", "Uchkuduk", "Zarafshan", "Chirchiq"],
         ["Nukus", "Beruniy", "Gazli", "Navoi", "Jizzakh", "Namangan"],
@@ -447,7 +447,7 @@
       defaultSeed: 5423,
       artKey: "country-spain",
       artFile: "art/country-spain.webp",
-      fact: "Home to Europe's longest high-speed network and historic narrow-gauge lines hugging the rugged Cantabrian coast.",
+      fact: "Spain operates Europe's longest high-speed rail network alongside older narrow-gauge lines along the northern Cantabrian coast, connecting major cities while buses serve smaller rural towns.",
       tileNames: [
         ["Lugo", "Ribadesella", "Haro", "Jaca", "Ripoll"],
         ["Zamora", "Peñafiel", "Soria", "Alcañiz", "Tortosa"],
@@ -466,7 +466,7 @@
       defaultSeed: 5524,
       artKey: "country-bolivia",
       artFile: "art/country-bolivia.webp",
-      fact: "Famous for the Uyuni Train Cemetery and high-altitude lines crossing the gleaming white salt flats of the Altiplano.",
+      fact: "Built in the late 1800s and early 1900s largely for foreign-owned tin and silver mines; the Uyuni Train Cemetery marks that era's decline, and today buses carry most passengers across the country.",
       tileNames: [
         ["Cobija", "Porvenir", "Riberalta", "Guayaramerín", "San Joaquín"],
         ["Ixiamas", "Rurrenabaque", "Santa Ana", "Trinidad", "Magdalena"],
@@ -486,7 +486,7 @@
       defaultSeed: 6325,
       artKey: "country-indonesia",
       artFile: "art/country-indonesia.webp",
-      fact: "Where scenic mountain rails wind past terraced rice paddies, towering steel viaducts, and Javan volcanoes.",
+      fact: "Java's railways were built under Dutch colonial rule to haul plantation sugar, coffee, and tea; today they form a busy public commuter and intercity network across Java, while other islands rely mainly on roads, ferries, and flights.",
       tileNames: [
         ["Takengon", "Bukittinggi", "Pontianak", "Tolitoli", "Ternate", "Biak"],
         ["Kerinci", "Bengkulu", "Banjarmasin", "Toraja", "Ambon", "Nabire"],
@@ -504,7 +504,7 @@
       defaultSeed: 4526,
       artKey: "country-palestine",
       artFile: "art/country-palestine.webp",
-      fact: "Crossed by the historic 1892 Jaffa–Jerusalem line and the Jezreel Valley branch of the Hejaz Railway winding through terraced olive hills and ancient stone valleys.",
+      fact: "Historically crossed by the 1892 Jaffa–Jerusalem line and a branch of the Ottoman Hejaz Railway; no Palestinian railway operates today, movement in the West Bank is heavily restricted, and Gaza's transport infrastructure has been devastated by bombardment since 2023.",
       tileNames: [
         ["Ya'bad", "Jenin", "Qabatiya", "Tubas"],
         ["Tulkarm", "Sebastia", "Nablus", "Tammun"],
@@ -524,7 +524,7 @@
       defaultSeed: 4527,
       artKey: "country-namibia",
       artFile: "art/country-namibia.webp",
-      fact: "Where desert trains glide past towering red Namib sand dunes toward the windswept Skeleton Coast.",
+      fact: "Early lines were built under German colonial rule using forced Herero and Nama labour for mining and military control; today the network carries mainly freight (with tourist trains suspended) while road travel dominates.",
       tileNames: [
         ["Opuwo", "Oshakati", "Rundu", "Katima Mulilo"],
         ["Khorixas", "Outjo", "Tsumeb", "Grootfontein"],
@@ -544,7 +544,7 @@
       defaultSeed: 4628,
       artKey: "country-italy",
       artFile: "art/country-italy.webp",
-      fact: "Where coastal railways cling to pastel cliffside villages from the Cinque Terre down to volcanic Sicily.",
+      fact: "Italy's rail network grew rapidly after 19th-century unification and now combines busy high-speed corridors with regional and coastal lines—though southern regions remain less densely served than the north.",
       tileNames: [
         ["Aosta", "Sondrio", "Bressanone", "Cividale"],
         ["Alba", "Mantova", "Chioggia", "Ravenna"],
@@ -565,7 +565,7 @@
       defaultSeed: 4629,
       artKey: "country-japan",
       artFile: "art/country-japan.webp",
-      fact: "Pioneer of the bullet train and beloved for tiny rural branch lines skirting cedar mountains and volcanic bays.",
+      fact: "Japan built the first high-speed Shinkansen line in 1964 and runs one of the world's most heavily used public rail networks, though many rural branch lines have closed or shrunk as countryside populations age.",
       tileNames: [
         ["Otaru", "Furano", "Abashiri", "Nemuro"],
         ["Hakodate", "Hirosaki", "Miyako", "Kamaishi"],
@@ -586,7 +586,7 @@
       defaultSeed: 3630,
       artKey: "country-argentina",
       artFile: "art/country-argentina.webp",
-      fact: "Home to the 'Train to the Clouds' in the northern Andes and the End of the World steam railway in Tierra del Fuego.",
+      fact: "Argentina's vast 19th-century rail network was largely British-built to export grain and beef; most long-distance passenger routes closed in the 1990s, leaving buses for intercity travel alongside urban commuter trains and a few heritage lines.",
       tileNames: [
         ["Tilcara", "Cafayate", "Posadas"],
         ["Fiambalá", "Tafí del Valle", "Goya"],
@@ -607,7 +607,7 @@
       defaultSeed: 5531,
       artKey: "country-india",
       artFile: "art/country-india.webp",
-      fact: "Famous for its UNESCO mountain 'toy trains' puffing through Himalayan mists and vast monsoon plains.",
+      fact: "India's rail network was built under British colonial rule to move troops and export cotton, coal, and tea; since independence it has grown into one of the world's largest public railways, carrying tens of millions of everyday passengers.",
       tileNames: [
         ["Leh", "Keylong", "Almora", "Kalimpong", "Tawang"],
         ["Bikaner", "Bundi", "Jhansi", "Deoghar", "Tezpur"],
@@ -627,7 +627,7 @@
       defaultSeed: 6432,
       artKey: "country-canada",
       artFile: "art/country-canada.webp",
-      fact: "Famous for coast-to-coast transcontinental trains winding past turquoise glacial lakes in the Rocky Mountains.",
+      fact: "The 1880s transcontinental railway was built by thousands of Chinese workers facing deadly conditions and discrimination, and accelerated Indigenous dispossession across the Plains; today freight dominates alongside limited VIA Rail passenger services.",
       tileNames: [
         ["Dawson", "Inuvik", "Yellowknife", "Rankin Inlet", "Iqaluit", "Nain"],
         ["Prince Rupert", "Peace River", "La Ronge", "Churchill", "Kuujjuaq", "Goose Bay"],
