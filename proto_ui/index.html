@@ -135,16 +135,20 @@
 
     <section id="map-view" class="map-view hidden" aria-label="Mystery Country Railway Maps">
       <div class="map-header-card">
-        <div id="map-journey-tabs" class="map-journey-tabs" role="tablist" aria-label="Mystery country journeys"></div>
+        <div id="map-archive-bar" class="map-archive-bar hidden">
+          <button id="btn-back-current-map" type="button" class="action-btn btn-primary btn-compact">← Back to Current Map</button>
+          <span class="map-archive-label">Viewing completed map</span>
+        </div>
 
         <div class="map-header-top">
           <div class="map-title-block">
-            <h2><span id="map-country-title">Mystery Journey #1</span> <span id="map-grid-tag" class="map-grid-tag">3 × 5</span></h2>
-            <p id="map-status-line" class="map-status-line">0 / 15 tiles revealed · Tap Start to part the clouds!</p>
+            <h2><span id="map-country-title">Mystery Country</span></h2>
+            <p id="map-status-line" class="map-status-line">Tap Start to part the clouds!</p>
           </div>
           <div class="map-badges">
             <span id="map-progress-pill" class="map-pill">0 / 15</span>
             <span id="map-level-pill" class="map-pill map-pill-level">Next: 4/10 · Max 7/10</span>
+            <button id="btn-completed-maps" type="button" class="map-pill map-pill-btn" aria-expanded="false">Completed: 0</button>
           </div>
         </div>
 
@@ -166,7 +170,7 @@
 
         <div id="map-revealed-stamp" class="map-revealed-stamp hidden" role="status" aria-live="polite"></div>
 
-        <div class="map-setup-bar">
+        <div id="map-setup-bar" class="map-setup-bar">
           <div class="map-setup-group">
             <span class="map-setup-label">Tiles</span>
             <div class="map-size-selector" role="group" aria-label="Map tile puzzle size">
@@ -195,11 +199,22 @@
         </div>
       </div>
 
+      <div id="completed-maps-panel" class="completed-maps-panel hidden" aria-label="Completed country maps">
+        <div class="completed-maps-head">
+          <div>
+            <h3>Completed Maps</h3>
+            <p id="completed-maps-summary" class="completed-maps-summary">Finish your current mystery country to add it to your atlas.</p>
+          </div>
+          <button id="btn-close-completed" type="button" class="action-btn btn-compact">Close</button>
+        </div>
+        <div id="completed-maps-grid" class="completed-maps-grid"></div>
+      </div>
+
       <div id="map-finale-banner" class="map-finale-banner hidden" role="status" aria-live="polite">
         <span id="map-finale-text">Journey complete! Watch Bella's Loco tour the entire country!</span>
         <div class="map-finale-actions">
-          <button id="btn-map-replay" type="button" class="action-btn btn-primary btn-compact">Replay Full Train</button>
-          <button id="btn-map-finale-new" type="button" class="action-btn btn-compact">Replay Journey</button>
+          <button id="btn-map-next-country" type="button" class="action-btn btn-primary btn-compact">Next Mystery Country →</button>
+          <button id="btn-map-replay" type="button" class="action-btn btn-compact">Replay Full Train</button>
         </div>
       </div>
 
