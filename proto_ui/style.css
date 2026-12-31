@@ -644,13 +644,20 @@ body {
 
 .map-journey-tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
   padding-bottom: 9px;
   border-bottom: 1px dashed #e2d3b8;
 }
 
 .journey-tab {
+  flex: 0 0 auto;
+  scroll-snap-align: center;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -662,6 +669,7 @@ body {
   font-family: inherit;
   font-size: 0.78rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }

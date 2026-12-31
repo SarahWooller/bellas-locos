@@ -63,6 +63,23 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Cache-first for versioned country map artwork (cached on demand & cleared on new BUILD_ID)
+  if (url.pathname.includes("/art/country-")) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((resp) => {
+          if (resp && resp.ok) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return resp;
+        });
+      })
+    );
+    return;
+  }
+
   // Network-first when online; instant cached fallback when offline
   event.respondWith(
     fetch(req)
@@ -74,7 +91,11 @@ self.addEventListener("fetch", (event) => {
         return resp;
       })
       .catch(() =>
-        caches.match(req).then((cached) => cached || caches.match("./index.html"))
+        caches.match(req).then((cached) => {
+          if (cached) return cached;
+          if (req.mode === "navigate") return caches.match("./index.html");
+          return Response.error();
+        })
       )
   );
 });

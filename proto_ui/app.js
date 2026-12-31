@@ -3112,6 +3112,10 @@
       });
       mapJourneyTabsEl.appendChild(btn);
     }
+    const activeTab = mapJourneyTabsEl.querySelector(".journey-tab.active");
+    if (activeTab && typeof activeTab.scrollIntoView === "function" && mapViewEl && !mapViewEl.classList.contains("hidden")) {
+      activeTab.scrollIntoView({ block: "nearest", inline: "center", behavior: "auto" });
+    }
   }
 
   function renderRailwayMapView({ autoRunFinale = false } = {}) {
