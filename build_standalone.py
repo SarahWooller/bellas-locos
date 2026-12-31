@@ -24,6 +24,7 @@ def build() -> Path:
     html = (UI_DIR / "index.html").read_text(encoding="utf-8")
     css = (UI_DIR / "style.css").read_text(encoding="utf-8")
     engine_js = (UI_DIR / "engine.js").read_text(encoding="utf-8")
+    maps_js = (UI_DIR / "maps.js").read_text(encoding="utf-8")
     app_js = (UI_DIR / "app.js").read_text(encoding="utf-8")
     icon_svg = (UI_DIR / "icons" / "icon.svg").read_bytes()
     icon_data_uri = "data:image/svg+xml;base64," + base64.b64encode(icon_svg).decode("ascii")
@@ -40,6 +41,7 @@ def build() -> Path:
     # Prevent accidental </script> or </style> closing sequences inside inline blocks
     safe_css = css.replace("</style>", "<\\/style>")
     safe_engine = engine_js.replace("</script>", "<\\/script>")
+    safe_maps = maps_js.replace("</script>", "<\\/script>")
     safe_app = app_js.replace("</script>", "<\\/script>")
 
     dev_csp = (
@@ -54,10 +56,12 @@ def build() -> Path:
     )
     css_tag = '<link rel="stylesheet" href="style.css" />'
     engine_tag = '<script src="engine.js"></script>'
+    maps_tag = '<script src="maps.js"></script>'
     js_tag = '<script src="app.js"></script>'
     assert dev_csp in html, "Expected CSP meta tag in proto_ui/index.html"
     assert css_tag in html, "Expected stylesheet link tag in proto_ui/index.html"
     assert engine_tag in html, "Expected engine.js script tag in proto_ui/index.html"
+    assert maps_tag in html, "Expected maps.js script tag in proto_ui/index.html"
     assert js_tag in html, "Expected app.js script tag in proto_ui/index.html"
 
     bundled = html.replace(dev_csp, standalone_csp, 1)
@@ -75,6 +79,7 @@ def build() -> Path:
         f"<script>window.TRAX_STANDALONE = true; window.TRAX_ART = {art_json};</script>\n  <script>\n{safe_engine}\n  </script>",
         1,
     )
+    bundled = bundled.replace(maps_tag, f"<script>\n{safe_maps}\n  </script>", 1)
     bundled = bundled.replace(js_tag, f"<script>\n{safe_app}\n  </script>", 1)
 
     DIST_DIR.mkdir(parents=True, exist_ok=True)

@@ -5,13 +5,19 @@ const CORE_ASSETS = [
   "./index.html",
   "./style.css",
   "./engine.js",
+  "./maps.js",
   "./app.js",
   "./manifest.json",
   "./icons/icon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
-  "./art/map-atlas.webp",
+  "./art/map-clouds.webp",
+  "./art/country-taiwan.webp",
+  "./art/country-cuba.webp",
+  "./art/country-kenya.webp",
+  "./art/country-britain.webp",
+  "./art/country-new-zealand.webp",
 ];
 
 self.addEventListener("install", (event) => {

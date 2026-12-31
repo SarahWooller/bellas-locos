@@ -628,16 +628,121 @@ body {
 .map-view.hidden,
 .map-play-bar.hidden,
 .map-finale-banner.hidden,
+.map-guess-bar.hidden,
+.map-revealed-stamp.hidden,
 .action-btn.hidden {
   display: none;
 }
 
-/* ---- 5 x 4 Linked Railway Map View ---- */
+/* ---- Mystery Country Railway Maps ---- */
 .map-view {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+}
+
+.map-journey-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 9px;
+  border-bottom: 1px dashed #e2d3b8;
+}
+
+.journey-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #d5c3a1;
+  background: #faf3e2;
+  color: #5c462a;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.journey-tab:hover {
+  background: #f0e3c6;
+  border-color: var(--brass);
+}
+
+.journey-tab.active {
+  background: linear-gradient(145deg, #c8832c 0%, #a56418 100%);
+  border-color: #8a5210;
+  color: #ffffff;
+}
+
+.journey-tab.done:not(.active) {
+  background: #e3f4ea;
+  border-color: #7cc49b;
+  color: #165c3e;
+}
+
+.journey-tab-dim {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
+  opacity: 0.78;
+}
+
+.map-guess-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #fbf4df 0%, #f1f7eb 100%);
+  border: 1px solid #dccaa4;
+}
+
+.map-guess-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.map-guess-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid #cbb992;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.85rem;
+}
+
+.map-guess-feedback {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #9a3412;
+}
+
+.map-revealed-stamp {
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #e0f5e9 0%, #fef4d4 100%);
+  border: 1.5px solid #75c39c;
+  color: #14533c;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.map-revealed-fact {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #355e4c;
 }
 
 .map-header-card {
@@ -827,27 +932,26 @@ body {
 }
 
 .map-tile.locked {
-  background: rgba(246, 238, 218, 0.72);
-  backdrop-filter: blur(2.5px) saturate(0.55);
-  -webkit-backdrop-filter: blur(2.5px) saturate(0.55);
-  box-shadow: inset 0 0 0 0.5px rgba(138, 108, 64, 0.34);
+  background-color: #f3ecda;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 0.5px rgba(140, 114, 74, 0.28);
   cursor: not-allowed;
 }
 
 .map-tile.unlocked {
-  background: rgba(252, 246, 226, 0.42);
-  backdrop-filter: blur(1px) saturate(0.82);
-  -webkit-backdrop-filter: blur(1px) saturate(0.82);
-  box-shadow: inset 0 0 0 2.5px #c87a24, inset 0 0 18px rgba(255, 248, 220, 0.5);
+  background-color: #f3ecda;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 2.5px #c87a24, inset 0 0 18px rgba(255, 248, 220, 0.55);
   z-index: 2;
 }
 
 .map-tile.unlocked:hover {
-  background: rgba(252, 246, 226, 0.24);
+  filter: brightness(1.04);
 }
 
 .map-tile.solved {
   background: transparent;
+  background-image: none;
   box-shadow: none;
 }
 
@@ -2064,10 +2168,16 @@ body {
     min-height: 2em;
   }
 
-  /* 16px prevents iOS Safari auto-zoom when tapping the input */
-  .seed-form input {
+  /* 16px prevents iOS Safari auto-zoom when tapping inputs */
+  .seed-form input,
+  .map-guess-form input {
     font-size: 16px;
     padding: 8px 9px;
+  }
+
+  .journey-tab {
+    padding: 4px 8px;
+    font-size: 0.72rem;
   }
 
   .victory-stage {

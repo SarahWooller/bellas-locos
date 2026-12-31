@@ -32,6 +32,16 @@
   const mapNavBtnEl = document.getElementById("btn-map");
   const mapViewEl = document.getElementById("map-view");
   const puzzleWorkspaceEl = document.getElementById("puzzle-workspace");
+  const mapJourneyTabsEl = document.getElementById("map-journey-tabs");
+  const mapCountryTitleEl = document.getElementById("map-country-title");
+  const mapGridTagEl = document.getElementById("map-grid-tag");
+  const mapGuessBarEl = document.getElementById("map-guess-bar");
+  const mapGuessFormEl = document.getElementById("map-guess-form");
+  const mapGuessInputEl = document.getElementById("map-guess-input");
+  const countrySuggestionsEl = document.getElementById("country-suggestions");
+  const mapGuessFeedbackEl = document.getElementById("map-guess-feedback");
+  const mapRevealedStampEl = document.getElementById("map-revealed-stamp");
+  const mapFrameEl = document.getElementById("map-frame");
   const railwayMapGridEl = document.getElementById("railway-map-grid");
   const mapStatusLineEl = document.getElementById("map-status-line");
   const mapProgressPillEl = document.getElementById("map-progress-pill");
@@ -1921,11 +1931,11 @@
     return "";
   }
 
-  function mapAtlasUrl() {
-    if (window.TRAX_ART && window.TRAX_ART["map-atlas"]) {
-      return window.TRAX_ART["map-atlas"];
+  function artAssetUrl(artKey, fallbackFile) {
+    if (window.TRAX_ART && window.TRAX_ART[artKey]) {
+      return window.TRAX_ART[artKey];
     }
-    return "art/map-atlas.webp";
+    return fallbackFile;
   }
 
   function renderWaterTile(r, c, waterKind) {
@@ -2558,77 +2568,251 @@
     return typeof window.TraxEngine !== "undefined";
   }
 
-  // ---- 5 x 4 Linked Railway Map Mode ----
-  const MAP_STORAGE_KEY = "bellasLoco.railwayMap.v1";
+  // ---- Mystery Country Railway Maps ----
+  const MAP_STORAGE_KEY = "bellasLoco.mysteryMaps.v1";
+  let mysteryMapStore = null; // { activeCountryId, maps: { [id]: railwayMap } }
   let railwayMap = null;
   let mapViewOpen = false;
   let mapSetupSize = 6;
   let mapSetupMaxLevel = 7;
   let mapLocoRafId = null;
 
-  function loadSavedRailwayMap() {
+  const VALID_EDGES = new Set(["N", "S", "E", "W"]);
+
+  function getCountryCatalog() {
+    return window.TraxMaps && Array.isArray(window.TraxMaps.MYSTERY_COUNTRIES)
+      ? window.TraxMaps.MYSTERY_COUNTRIES
+      : [];
+  }
+
+  function getCountryMeta(countryId) {
+    const catalog = getCountryCatalog();
+    return catalog.find((c) => c.id === countryId) || catalog[0] || null;
+  }
+
+  function sanitizeCoordPair(raw, size) {
+    if (!Array.isArray(raw) || raw.length !== 2) return null;
+    const r = Number(raw[0]);
+    const c = Number(raw[1]);
+    if (!Number.isInteger(r) || !Number.isInteger(c) || r < 0 || r >= size || c < 0 || c >= size) {
+      return null;
+    }
+    return [r, c];
+  }
+
+  function sanitizeRailwayMap(raw, countryMeta) {
+    if (!raw || typeof raw !== "object" || !countryMeta) return null;
+    const tileSize = Number(raw.tileSize);
+    const cols = Number(raw.cols);
+    const rows = Number(raw.rows);
+    const expectedTotal = countryMeta.cols * countryMeta.rows;
+    const maxLevel = Number(raw.maxLevel);
+    const currentLevel = Number(raw.currentLevel);
+    const seed = Number(raw.seed);
+    const unlockedIndex = Number(raw.unlockedIndex);
+
+    if ((tileSize !== 6 && tileSize !== 8) || cols !== countryMeta.cols || rows !== countryMeta.rows) {
+      return null;
+    }
+    if (!Number.isInteger(maxLevel) || maxLevel < 1 || maxLevel > 10) return null;
+    if (!Number.isInteger(currentLevel) || currentLevel < 1 || currentLevel > 10) return null;
+    if (!Number.isInteger(seed) || seed < 0) return null;
+    if (!Number.isInteger(unlockedIndex) || unlockedIndex < 0 || unlockedIndex > expectedTotal) return null;
+    if (!Array.isArray(raw.tiles) || raw.tiles.length !== expectedTotal) return null;
+
+    const seenPos = new Set();
+    const cleanTiles = [];
+    for (let i = 0; i < expectedTotal; i++) {
+      const t = raw.tiles[i];
+      if (!t || typeof t !== "object") return null;
+      const mr = Number(t.mr);
+      const mc = Number(t.mc);
+      const tSeed = Number(t.seed);
+      const entryPos = Number(t.entryPos);
+      const exitPos = Number(t.exitPos);
+      if (!Number.isInteger(mr) || mr < 0 || mr >= rows || !Number.isInteger(mc) || mc < 0 || mc >= cols) {
+        return null;
+      }
+      const posKey = `${mr},${mc}`;
+      if (seenPos.has(posKey)) return null;
+      seenPos.add(posKey);
+      if (!Number.isInteger(tSeed) || tSeed < 0) return null;
+      if (!VALID_EDGES.has(t.entryEdge) || !VALID_EDGES.has(t.exitEdge)) return null;
+      if (!Number.isInteger(entryPos) || entryPos < 0 || entryPos >= tileSize) return null;
+      if (!Number.isInteger(exitPos) || exitPos < 0 || exitPos >= tileSize) return null;
+      const entryCoord = sanitizeCoordPair(t.entryCoord, tileSize);
+      const exitCoord = sanitizeCoordPair(t.exitCoord, tileSize);
+      if (!entryCoord || !exitCoord) return null;
+
+      const solved = Boolean(t.solved);
+      let solution = null;
+      if (solved) {
+        if (!Array.isArray(t.solution) || t.solution.length < 2 || t.solution.length > tileSize * tileSize) {
+          return null;
+        }
+        solution = [];
+        for (let k = 0; k < t.solution.length; k++) {
+          const pt = sanitizeCoordPair(t.solution[k], tileSize);
+          if (!pt) return null;
+          if (k > 0) {
+            const prev = solution[k - 1];
+            if (Math.abs(pt[0] - prev[0]) + Math.abs(pt[1] - prev[1]) !== 1) return null;
+          }
+          solution.push(pt);
+        }
+      }
+
+      const solvedLevelNum = t.solvedLevel === null || t.solvedLevel === undefined ? null : Number(t.solvedLevel);
+      const solvedLevel =
+        solvedLevelNum !== null && Number.isInteger(solvedLevelNum) && solvedLevelNum >= 1 && solvedLevelNum <= 10
+          ? solvedLevelNum
+          : null;
+
+      const regionalName =
+        countryMeta.tileNames && countryMeta.tileNames[mr] && countryMeta.tileNames[mr][mc]
+          ? countryMeta.tileNames[mr][mc]
+          : `Station ${i + 1}`;
+
+      cleanTiles.push({
+        index: i,
+        mr,
+        mc,
+        name: regionalName,
+        seed: tSeed,
+        entryEdge: t.entryEdge,
+        entryPos,
+        entryCoord,
+        exitEdge: t.exitEdge,
+        exitPos,
+        exitCoord,
+        solved,
+        cleanSolve: Boolean(t.cleanSolve),
+        solvedLevel,
+        solution,
+      });
+    }
+
+    const guessedAtRaw = raw.guessedAtTiles === null || raw.guessedAtTiles === undefined ? null : Number(raw.guessedAtTiles);
+    const guessedAtTiles =
+      guessedAtRaw !== null && Number.isInteger(guessedAtRaw) && guessedAtRaw >= 0 && guessedAtRaw <= expectedTotal
+        ? guessedAtRaw
+        : null;
+    const guessAttemptsNum = Number(raw.guessAttempts);
+    const guessAttempts = Number.isInteger(guessAttemptsNum) && guessAttemptsNum >= 0 ? guessAttemptsNum : 0;
+
+    return {
+      code: `M${tileSize}-${maxLevel}-${seed}`,
+      countryId: countryMeta.id,
+      seed,
+      cols,
+      rows,
+      tileSize,
+      maxLevel,
+      startLevel: Math.max(1, maxLevel - 3),
+      currentLevel,
+      unlockedIndex,
+      guessed: Boolean(raw.guessed),
+      guessedAtTiles,
+      guessAttempts,
+      tiles: cleanTiles,
+    };
+  }
+
+  function loadMysteryMapStore() {
+    const catalog = getCountryCatalog();
+    const fallbackId = catalog[0] ? catalog[0].id : "taiwan";
+    const store = { activeCountryId: fallbackId, maps: {} };
     try {
       const raw = localStorage.getItem(MAP_STORAGE_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (
-        parsed &&
-        (parsed.tileSize === 6 || parsed.tileSize === 8) &&
-        Array.isArray(parsed.tiles) &&
-        parsed.tiles.length === 20
-      ) {
-        return parsed;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          if (typeof parsed.activeCountryId === "string" && catalog.some((c) => c.id === parsed.activeCountryId)) {
+            store.activeCountryId = parsed.activeCountryId;
+          }
+          if (parsed.maps && typeof parsed.maps === "object") {
+            for (const c of catalog) {
+              if (parsed.maps[c.id]) {
+                const clean = sanitizeRailwayMap(parsed.maps[c.id], c);
+                if (clean) store.maps[c.id] = clean;
+              }
+            }
+          }
+        }
       }
     } catch (_) {}
-    return null;
+    return store;
   }
 
   function saveRailwayMap() {
-    if (!railwayMap) return;
+    if (!mysteryMapStore) return;
+    if (railwayMap && railwayMap.countryId) {
+      mysteryMapStore.activeCountryId = railwayMap.countryId;
+      mysteryMapStore.maps[railwayMap.countryId] = railwayMap;
+    }
     try {
-      localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify(railwayMap));
+      localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify(mysteryMapStore));
     } catch (_) {}
   }
 
-  function createNewRailwayMap({ tileSize = mapSetupSize, maxLevel = mapSetupMaxLevel, seed = null } = {}) {
+  function createNewRailwayMap({
+    countryId = null,
+    tileSize = mapSetupSize,
+    maxLevel = mapSetupMaxLevel,
+    seed = null,
+  } = {}) {
     if (!useLocalEngine() || typeof window.TraxEngine.generateRailwayMap !== "function") return null;
+    if (!mysteryMapStore) mysteryMapStore = loadMysteryMapStore();
+    const country = getCountryMeta(countryId || mysteryMapStore.activeCountryId);
+    if (!country) return null;
+
     const raw = window.TraxEngine.generateRailwayMap({
-      seed,
-      cols: 5,
-      rows: 4,
+      seed: seed !== null ? seed : Math.floor(Math.random() * 9999) + 1,
+      cols: country.cols,
+      rows: country.rows,
       tileSize,
       maxLevel,
+      countryId: country.id,
+      tileNames: country.tileNames,
     });
     railwayMap = {
       ...raw,
+      countryId: country.id,
       currentLevel: raw.startLevel,
       unlockedIndex: 0,
+      guessed: false,
+      guessedAtTiles: null,
+      guessAttempts: 0,
       tiles: raw.tiles.map((t) => ({
         ...t,
         solved: false,
         cleanSolve: false,
         solvedLevel: null,
         solution: null,
-        obstacles: null,
-        obstacleKinds: null,
-        waterKind: null,
       })),
     };
     mapSetupSize = railwayMap.tileSize;
     mapSetupMaxLevel = railwayMap.maxLevel;
+    mysteryMapStore.activeCountryId = country.id;
+    mysteryMapStore.maps[country.id] = railwayMap;
     saveRailwayMap();
     return railwayMap;
   }
 
-  function ensureRailwayMap() {
-    if (railwayMap) return railwayMap;
-    railwayMap = loadSavedRailwayMap();
-    if (railwayMap) {
+  function ensureRailwayMap(countryId = null) {
+    if (!mysteryMapStore) mysteryMapStore = loadMysteryMapStore();
+    const targetId = countryId || (railwayMap && railwayMap.countryId) || mysteryMapStore.activeCountryId;
+    const country = getCountryMeta(targetId);
+    if (!country) return null;
+
+    mysteryMapStore.activeCountryId = country.id;
+    if (mysteryMapStore.maps[country.id]) {
+      railwayMap = mysteryMapStore.maps[country.id];
       mapSetupSize = railwayMap.tileSize;
       mapSetupMaxLevel = railwayMap.maxLevel;
       return railwayMap;
     }
-    return createNewRailwayMap({ tileSize: 6, maxLevel: 7 });
+    return createNewRailwayMap({ countryId: country.id, tileSize: mapSetupSize, maxLevel: mapSetupMaxLevel });
   }
 
   function cancelMapLocoAnim() {
@@ -2659,9 +2843,10 @@
     }
     mapPlayBarEl.classList.remove("hidden");
     const lvl = state.puzzle.level;
+    const totalTiles = railwayMap.tiles.length;
     const hintTag = state.mapHintsUsed > 0 ? ` · ${state.mapHintsUsed} hint${state.mapHintsUsed > 1 ? "s" : ""}` : "";
     if (mapTileInfoEl) {
-      mapTileInfoEl.textContent = `Tile ${tile.index + 1}/20 · ${tile.name} · ${lvl}/10${hintTag}`;
+      mapTileInfoEl.textContent = `${tile.name} · ${tile.index + 1}/${totalTiles} · ${lvl}/10${hintTag}`;
     }
     if (mapHintBtnEl) {
       const showHint = state.mapHintUnlocked && state.status !== "won" && state.status !== "revealed";
@@ -2671,8 +2856,8 @@
       const showNext = state.status === "won";
       mapNextBtnEl.classList.toggle("hidden", !showNext);
       if (showNext) {
-        const allDone = railwayMap.unlockedIndex >= railwayMap.tiles.length;
-        mapNextBtnEl.textContent = allDone ? "View 5×4 Finale!" : "Next Tile →";
+        const allDone = railwayMap.unlockedIndex >= totalTiles;
+        mapNextBtnEl.textContent = allDone ? "View Grand Finale!" : "Next Tile →";
       }
     }
   }
@@ -2780,10 +2965,13 @@
     updateMapPlayBar();
 
     const allDone = railwayMap.tiles.every((t) => t.solved && t.solution);
+    const totalTiles = railwayMap.tiles.length;
     if (allDone) {
-      setFeedback(`All 20 tiles connected${timeSuffix}! Returning to the map for the grand train journey…`, "ok");
+      const country = getCountryMeta(railwayMap.countryId);
+      const revealName = country ? ` (${country.answer})` : "";
+      setFeedback(`All ${totalTiles} tiles connected${revealName}${timeSuffix}! Returning to the map for the grand train journey…`, "ok");
     } else {
-      setFeedback(`Tile ${idx + 1}/20 (${tile.name}) revealed${timeSuffix}!${diffNote} Returning to map…`, "ok");
+      setFeedback(`${tile.name} (${idx + 1}/${totalTiles}) revealed${timeSuffix}!${diffNote} Returning to map…`, "ok");
     }
   }
 
@@ -2862,12 +3050,13 @@
       : "";
 
     let endCaps = "";
+    const lastIdx = railwayMap ? railwayMap.tiles.length - 1 : 19;
     if (tile.index === 0 && tile.solution && tile.solution.length > 0) {
       const [sr, sc] = tile.solution[0];
       endCaps += `<circle cx="${sc * 100 + 50}" cy="${sr * 100 + 50}" r="34" fill="#1e7545" stroke="#fffaf0" stroke-width="8"/>
                   <circle cx="${sc * 100 + 50}" cy="${sr * 100 + 50}" r="38" fill="none" stroke="#4a3723" stroke-width="3"/>`;
     }
-    if (tile.index === 19 && tile.solution && tile.solution.length > 0) {
+    if (tile.index === lastIdx && tile.solution && tile.solution.length > 0) {
       const [er, ec] = tile.solution[tile.solution.length - 1];
       endCaps += `<circle cx="${ec * 100 + 50}" cy="${er * 100 + 50}" r="34" fill="#be5520" stroke="#fffaf0" stroke-width="8"/>
                   <circle cx="${ec * 100 + 50}" cy="${er * 100 + 50}" r="38" fill="none" stroke="#4a3723" stroke-width="3"/>`;
@@ -2876,17 +3065,78 @@
     return `<svg viewBox="0 0 ${dim} ${dim}" aria-hidden="true">${trackSvg}${endCaps}</svg>`;
   }
 
+  function populateCountrySuggestions() {
+    if (!countrySuggestionsEl || !window.TraxMaps) return;
+    countrySuggestionsEl.textContent = "";
+    for (const name of window.TraxMaps.GUESS_SUGGESTIONS) {
+      const opt = document.createElement("option");
+      opt.value = name;
+      countrySuggestionsEl.appendChild(opt);
+    }
+  }
+
+  function renderJourneyTabs() {
+    if (!mapJourneyTabsEl) return;
+    const catalog = getCountryCatalog();
+    mapJourneyTabsEl.textContent = "";
+    for (const c of catalog) {
+      const saved = mysteryMapStore && mysteryMapStore.maps ? mysteryMapStore.maps[c.id] : null;
+      const total = c.cols * c.rows;
+      const solvedCnt = saved ? saved.tiles.filter((t) => t.solved).length : 0;
+      const isDone = solvedCnt === total;
+      const isRevealed = Boolean((saved && saved.guessed) || isDone);
+      const isActive = Boolean(railwayMap && railwayMap.countryId === c.id);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "journey-tab" + (isActive ? " active" : "") + (isDone ? " done" : "");
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(isActive));
+
+      const labelSpan = document.createElement("span");
+      labelSpan.textContent = isRevealed ? `${c.answer}${isDone ? " ✓" : " ★"}` : `#${c.number}`;
+      const dimSpan = document.createElement("span");
+      dimSpan.className = "journey-tab-dim";
+      dimSpan.textContent = solvedCnt > 0 ? `${solvedCnt}/${total}` : `${c.cols}×${c.rows}`;
+
+      btn.appendChild(labelSpan);
+      btn.appendChild(dimSpan);
+      btn.addEventListener("click", () => {
+        if (railwayMap && railwayMap.countryId === c.id) return;
+        ensureRailwayMap(c.id);
+        saveRailwayMap();
+        if (mapGuessFeedbackEl) mapGuessFeedbackEl.textContent = "";
+        if (mapGuessInputEl) mapGuessInputEl.value = "";
+        const doneNow = railwayMap.tiles.every((t) => t.solved && t.solution);
+        renderRailwayMapView({ autoRunFinale: doneNow });
+      });
+      mapJourneyTabsEl.appendChild(btn);
+    }
+  }
+
   function renderRailwayMapView({ autoRunFinale = false } = {}) {
     const map = ensureRailwayMap();
     if (!map || !railwayMapGridEl) return;
+    const country = getCountryMeta(map.countryId);
+    if (!country) return;
     cancelMapLocoAnim();
 
+    renderJourneyTabs();
+
+    const totalTiles = map.tiles.length;
     const solvedCount = map.tiles.filter((t) => t.solved).length;
     const cleanCount = map.tiles.filter((t) => t.cleanSolve).length;
-    const allSolved = solvedCount === map.tiles.length;
+    const allSolved = solvedCount === totalTiles;
+    const countryRevealed = Boolean(map.guessed || allSolved);
 
+    if (mapCountryTitleEl) {
+      mapCountryTitleEl.textContent = countryRevealed ? country.answer : country.mysteryTitle;
+    }
+    if (mapGridTagEl) {
+      mapGridTagEl.textContent = `${map.cols} × ${map.rows}`;
+    }
     if (mapProgressPillEl) {
-      mapProgressPillEl.textContent = `${solvedCount} / ${map.tiles.length}`;
+      mapProgressPillEl.textContent = `${solvedCount} / ${totalTiles}`;
     }
     if (mapLevelPillEl) {
       mapLevelPillEl.textContent = allSolved
@@ -2895,10 +3145,33 @@
     }
     if (mapStatusLineEl) {
       if (allSolved) {
-        mapStatusLineEl.textContent = `Complete! ${map.code} (${map.tileSize}×${map.tileSize} Scenic) · ${cleanCount}/20 clean 3-heart solves.`;
+        mapStatusLineEl.textContent = `Journey complete (${map.tileSize}×${map.tileSize} Scenic) · ${cleanCount}/${totalTiles} clean 3-heart solves.`;
       } else {
         const nextTile = map.tiles[map.unlockedIndex];
-        mapStatusLineEl.textContent = `${map.code} · Tap Tile ${nextTile.index + 1} (${nextTile.name}) to extend the railway!`;
+        mapStatusLineEl.textContent = `Next station: ${nextTile.name} — tap to part the clouds!`;
+      }
+    }
+
+    // Guess bar vs. Revealed stamp
+    if (mapGuessBarEl) {
+      mapGuessBarEl.classList.toggle("hidden", countryRevealed);
+    }
+    if (mapRevealedStampEl) {
+      mapRevealedStampEl.classList.toggle("hidden", !countryRevealed);
+      if (countryRevealed) {
+        mapRevealedStampEl.textContent = "";
+        const headline = document.createElement("span");
+        if (map.guessed && map.guessedAtTiles !== null) {
+          const tileWord = map.guessedAtTiles === 1 ? "tile" : "tiles";
+          headline.textContent = `🎉 ${country.answer}! Guessed after ${map.guessedAtTiles} ${tileWord}.`;
+        } else {
+          headline.textContent = `🎉 Destination unveiled: ${country.answer}!`;
+        }
+        const factEl = document.createElement("span");
+        factEl.className = "map-revealed-fact";
+        factEl.textContent = country.fact;
+        mapRevealedStampEl.appendChild(headline);
+        mapRevealedStampEl.appendChild(factEl);
       }
     }
 
@@ -2912,20 +3185,25 @@
     if (mapFinaleBannerEl) {
       mapFinaleBannerEl.classList.toggle("hidden", !allSolved);
       if (allSolved && mapFinaleTextEl) {
-        mapFinaleTextEl.textContent = `All 20 tiles connected (${cleanCount} clean 3-heart solves)! Watch Bella's Loco tour the entire 5×4 map!`;
+        mapFinaleTextEl.textContent = `All ${totalTiles} tiles across ${country.answer} connected (${cleanCount} clean 3-heart solves)!`;
       }
     }
 
-    // Index tiles by (mr, mc) so we render in exact 5 columns x 4 rows grid order
+    // Size the map frame gracefully for both tall portrait (3x5, 4x6) and wide landscape (6x3) countries
+    if (mapFrameEl) {
+      const idealWidth = Math.min(780, Math.max(360, Math.round((map.cols / map.rows) * 520)));
+      mapFrameEl.style.maxWidth = `${idealWidth}px`;
+    }
+    railwayMapGridEl.style.gridTemplateColumns = `repeat(${map.cols}, 1fr)`;
+
+    // Paint the accurate vintage country map underneath the entire grid
+    const countrySrc = artAssetUrl(country.artKey, country.artFile);
+    const cloudsSrc = artAssetUrl("map-clouds", "art/map-clouds.webp");
+    railwayMapGridEl.style.backgroundImage = `url("${countrySrc}")`;
+
     const byPos = new Map();
     for (const t of map.tiles) {
       byPos.set(`${t.mr},${t.mc}`, t);
-    }
-
-    // Paint the continuous vintage countryside atlas across the entire 5x4 grid underneath!
-    const atlasSrc = mapAtlasUrl();
-    if (atlasSrc) {
-      railwayMapGridEl.style.backgroundImage = `url("${atlasSrc}")`;
     }
 
     railwayMapGridEl.textContent = "";
@@ -2947,9 +3225,18 @@
             ? `${tile.name} (Solved · ${tile.solvedLevel}/10) — click to replay`
             : status === "unlocked"
               ? `${tile.name} — click to play (${map.currentLevel}/10 Scenic)`
-              : "Solve earlier tiles along the line to clear the mist";
+              : "Part earlier clouds along the railway to unlock";
 
         btn.innerHTML = renderMiniTileSvg(tile, status, map.tileSize);
+
+        // Opaque continuous sea-of-clouds slice hides the country completely until solved!
+        if (status !== "solved" && cloudsSrc) {
+          btn.style.backgroundImage = `url("${cloudsSrc}")`;
+          btn.style.backgroundSize = `${map.cols * 100}% ${map.rows * 100}%`;
+          const px = map.cols > 1 ? (mc / (map.cols - 1)) * 100 : 0;
+          const py = map.rows > 1 ? (mr / (map.rows - 1)) * 100 : 0;
+          btn.style.backgroundPosition = `${px}% ${py}%`;
+        }
 
         if (tile.cleanSolve) {
           const star = document.createElement("span");
@@ -2983,6 +3270,34 @@
 
     if (allSolved && autoRunFinale) {
       runMapFinaleTrain();
+    }
+  }
+
+  function handleCountryGuessSubmit(e) {
+    e.preventDefault();
+    if (!railwayMap || !mapGuessInputEl || !window.TraxMaps) return;
+    const rawGuess = mapGuessInputEl.value.trim();
+    if (!rawGuess) return;
+    const country = getCountryMeta(railwayMap.countryId);
+    if (!country) return;
+
+    mapGuessInputEl.blur();
+    if (window.TraxMaps.isCorrectCountryGuess(country, rawGuess)) {
+      const solvedCount = railwayMap.tiles.filter((t) => t.solved).length;
+      railwayMap.guessed = true;
+      railwayMap.guessedAtTiles = solvedCount;
+      saveRailwayMap();
+      mapGuessInputEl.value = "";
+      if (mapGuessFeedbackEl) mapGuessFeedbackEl.textContent = "";
+      SFX.whistle();
+      renderRailwayMapView({ autoRunFinale: false });
+    } else {
+      railwayMap.guessAttempts = (railwayMap.guessAttempts || 0) + 1;
+      saveRailwayMap();
+      SFX.wrong();
+      if (mapGuessFeedbackEl) {
+        mapGuessFeedbackEl.textContent = `Not "${rawGuess}" — keep parting the clouds & watching the placenames!`;
+      }
     }
   }
 
@@ -3171,8 +3486,9 @@
     if (!tile) return;
 
     hideMapView();
+    const totalTiles = map.tiles.length;
     const targetLevel = tile.solved && tile.solvedLevel ? tile.solvedLevel : map.currentLevel;
-    setFeedback(`Loading Tile ${tile.index + 1}/20 (${tile.name}) · ${targetLevel}/10 Scenic…`);
+    setFeedback(`Loading ${tile.name} (${tile.index + 1}/${totalTiles}) · ${targetLevel}/10 Scenic…`);
     await new Promise((resolve) => setTimeout(resolve, 12));
 
     try {
@@ -3194,7 +3510,7 @@
       syncLocomotive({ reset: true });
       resetTimerForPuzzle();
       setFeedback(
-        `Tile ${tile.index + 1}/20 (${tile.name}): connect S to E to link this stretch of your 5×4 map!`
+        `${tile.name} (${tile.index + 1}/${totalTiles}): connect S to E to part the clouds on this stretch!`
       );
     } catch (err) {
       setFeedback(err?.message || "Could not load map tile.", "error");
@@ -3667,13 +3983,20 @@
   function startFreshRailwayMap() {
     if (railwayMap && railwayMap.unlockedIndex > 0 && railwayMap.unlockedIndex < railwayMap.tiles.length) {
       const ok = window.confirm(
-        `Start a brand new 5×4 map (${mapSetupSize}×${mapSetupSize}, max ${mapSetupMaxLevel}/10)? Your current map progress (${railwayMap.unlockedIndex}/20) will be replaced.`
+        `Restart this mystery journey (${mapSetupSize}×${mapSetupSize}, max ${mapSetupMaxLevel}/10)? Your current progress (${railwayMap.unlockedIndex}/${railwayMap.tiles.length}) will be reset.`
       );
       if (!ok) return;
     }
-    createNewRailwayMap({ tileSize: mapSetupSize, maxLevel: mapSetupMaxLevel });
+    const targetId = railwayMap ? railwayMap.countryId : null;
+    createNewRailwayMap({ countryId: targetId, tileSize: mapSetupSize, maxLevel: mapSetupMaxLevel });
     exitMapTileMode();
+    if (mapGuessFeedbackEl) mapGuessFeedbackEl.textContent = "";
+    if (mapGuessInputEl) mapGuessInputEl.value = "";
     renderRailwayMapView();
+  }
+
+  if (mapGuessFormEl) {
+    mapGuessFormEl.addEventListener("submit", handleCountryGuessSubmit);
   }
 
   if (newMapBtnEl) {
@@ -3840,42 +4163,8 @@
     });
   }
 
-  function openDemoCompletedMap() {
-    if (!useLocalEngine() || typeof window.TraxEngine.generateRailwayMap !== "function") return false;
-    const raw = window.TraxEngine.generateRailwayMap({ seed: 42, cols: 5, rows: 4, tileSize: 6, maxLevel: 6 });
-    const demoTiles = raw.tiles.map((t, i) => {
-      const p = window.TraxEngine.generatePuzzle({
-        seed: t.seed,
-        size: raw.tileSize,
-        level: i % 3 === 0 ? 3 : 5,
-        scenic: true,
-        fixedStart: { coord: t.entryCoord, edge: t.entryEdge },
-        fixedEnd: { coord: t.exitCoord, edge: t.exitEdge },
-      });
-      return {
-        ...t,
-        solved: true,
-        cleanSolve: i % 2 === 0,
-        solvedLevel: p.level,
-        solution: p.solution,
-        obstacles: p.obstacles,
-        obstacleKinds: p.obstacle_kinds,
-        waterKind: p.water_kind || null,
-      };
-    });
-    railwayMap = {
-      ...raw,
-      currentLevel: raw.maxLevel,
-      unlockedIndex: demoTiles.length,
-      tiles: demoTiles,
-    };
-    mapSetupSize = raw.tileSize;
-    mapSetupMaxLevel = raw.maxLevel;
-    showMapView({ autoRunFinale: true });
-    return true;
-  }
-
   // Boot: restore puzzle from URL hash (#8-L5-42 or #10S-L5-42) if provided, else generate fresh
+  populateCountrySuggestions();
   applyDeviceLabels();
   setActivePlayMode(playMode, { restart: false });
   setScenicMode(scenicMode, { reload: false });
@@ -3883,21 +4172,17 @@
   renderTimerButton();
   renderHistory();
   updateNavButtons();
-  if (window.location.hash.toLowerCase() === "#demo-finale" && openDemoCompletedMap()) {
-    // Live preview of a completed 5x4 map without overwriting saved localStorage progress
+  const initialFromHash = parsePuzzleCode(window.location.hash);
+  if (initialFromHash) {
+    setActiveSizeButton(initialFromHash.size);
+    setActiveLevelControl(initialFromHash.level);
+    setScenicMode(initialFromHash.scenic, { reload: false });
+    loadPuzzle(initialFromHash.seed, initialFromHash.level, initialFromHash.size, {
+      isBackNav: true,
+      scenic: initialFromHash.scenic,
+    });
   } else {
-    const initialFromHash = parsePuzzleCode(window.location.hash);
-    if (initialFromHash) {
-      setActiveSizeButton(initialFromHash.size);
-      setActiveLevelControl(initialFromHash.level);
-      setScenicMode(initialFromHash.scenic, { reload: false });
-      loadPuzzle(initialFromHash.seed, initialFromHash.level, initialFromHash.size, {
-        isBackNav: true,
-        scenic: initialFromHash.scenic,
-      });
-    } else {
-      setActiveLevelControl(currentLevel);
-      loadPuzzle();
-    }
+    setActiveLevelControl(currentLevel);
+    loadPuzzle();
   }
 })();

@@ -1607,9 +1607,12 @@
         if (isOuter(r, c)) outerTiles.push([r, c]);
       }
     }
+    // On odd x odd grids (e.g. 3x5 Taiwan or 5x5 Spain), a Hamiltonian path must start on even parity (r+c)%2 === 0
+    const startPool =
+      total % 2 === 1 ? outerTiles.filter(([r, c]) => (r + c) % 2 === 0) : outerTiles;
 
-    for (let attempt = 0; attempt < 80; attempt++) {
-      const [sr, sc] = rng.choice(outerTiles);
+    for (let attempt = 0; attempt < 90; attempt++) {
+      const [sr, sc] = rng.choice(startPool);
       const vis = Array.from({ length: rows }, () => new Uint8Array(cols));
       vis[sr][sc] = 1;
       const route = [[sr, sc]];
@@ -1627,7 +1630,7 @@
 
       function dfs(r, c) {
         steps++;
-        if (steps > 4000) return false;
+        if (steps > 6000) return false;
         if (route.length === total) {
           return isOuter(r, c);
         }
@@ -1649,7 +1652,7 @@
           if (dfs(nr, nc)) return true;
           route.pop();
           vis[nr][nc] = 0;
-          if (steps > 4000) return false;
+          if (steps > 6000) return false;
         }
         return false;
       }
@@ -1657,7 +1660,7 @@
       if (dfs(sr, sc)) return route;
     }
 
-    // Deterministic boustrophedon fallback (always valid on 4x5)
+    // Deterministic boustrophedon fallback (always valid on any rows x cols grid!)
     const fallback = [];
     for (let r = 0; r < rows; r++) {
       for (let i = 0; i < cols; i++) {
@@ -1673,6 +1676,8 @@
     rows = 4,
     tileSize = 6,
     maxLevel = 7,
+    countryId = null,
+    tileNames = null,
   } = {}) {
     const sz = tileSize === 8 ? 8 : 6;
     const capLvl = Math.max(1, Math.min(10, Math.round(Number(maxLevel) || 7)));
@@ -1681,7 +1686,7 @@
         ? (parseInt(seed, 10) || 1)
         : Math.floor(Math.random() * 9999) + 1;
 
-    const rng = makeRng(actualSeed * 7919 + sz * 131 + capLvl * 17);
+    const rng = makeRng(actualSeed * 7919 + sz * 131 + capLvl * 17 + cols * 29 + rows * 53);
     const route = generateHamiltonianMapRoute(rng, rows, cols);
     const names = STATION_NAMES.slice();
     rng.shuffle(names);
@@ -1690,7 +1695,6 @@
     for (let p = 1; p <= sz - 2; p++) posChoices.push(p);
 
     const tiles = [];
-    // First tile enters from an outer edge of the 5x4 map (not facing tile 1)
     const firstOut = outerEdgesOfMapTile(route[0][0], route[0][1], rows, cols);
     let entryEdge = rng.choice(firstOut);
     let entryPos = rng.choice(posChoices);
@@ -1705,7 +1709,6 @@
         const [dir, opp] = mapDirBetween(route[i], route[i + 1]);
         exitEdge = dir;
         nextEntryEdge = opp;
-        // Prefer crossing positions not identical to entryPos when going straight, for interesting routes
         const preferred = posChoices.filter((p) => p !== entryPos);
         exitPos = rng.choice(preferred.length > 0 && rng.random() < 0.7 ? preferred : posChoices);
       } else {
@@ -1714,12 +1717,17 @@
         exitPos = rng.choice(posChoices);
       }
 
+      const regionalName =
+        Array.isArray(tileNames) && tileNames[mr] && typeof tileNames[mr][mc] === "string"
+          ? tileNames[mr][mc]
+          : null;
       const name =
-        i === 0
+        regionalName ||
+        (i === 0
           ? "Meadowbrook Start"
           : i === route.length - 1
             ? "Grand Terminus"
-            : names[(i - 1) % names.length];
+            : names[(i - 1) % names.length]);
 
       tiles.push({
         index: i,
@@ -1741,6 +1749,7 @@
 
     return {
       code: `M${sz}-${capLvl}-${actualSeed}`,
+      countryId: countryId || null,
       seed: actualSeed,
       cols,
       rows,
